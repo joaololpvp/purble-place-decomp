@@ -68,6 +68,7 @@ struct CakeToolPlaying {
     bool reverse = false;
     float start = 0; // callback-triggered effects begin after the action cue
     float finish = 0;
+    int sprite_state = -1;
 };
 
 }  // namespace pple::viewer
