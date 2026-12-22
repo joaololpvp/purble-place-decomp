@@ -246,6 +246,16 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
         cake.layers.back().shape == added.shape) {
         return CakeUse::Refused;
     }
+    // A cake is at most three pan stacks (the original MaxLayers ceiling).  Replacing the
+    // top pan is fine; adding a fourth pan on top of batter is refused.
+    if (station == 1) {
+        int pan_count = 0;
+        for (const auto& layer : cake.layers)
+            if (layer.station == 1) ++pan_count;
+        const bool replacing_top_pan =
+            !cake.layers.empty() && cake.layers.back().station == 1;
+        if (!replacing_top_pan && pan_count >= 3) return CakeUse::Refused;
+    }
     // Only commit the cake's shape once the use is accepted.
     if (index >= 3 && index <= 5) {
         cake.shape = index - 3;
