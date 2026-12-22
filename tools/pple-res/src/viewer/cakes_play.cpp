@@ -215,6 +215,29 @@ void App::cakes_use_tool(int station, int index) {
     const char* answer = nullptr;
     if (reachable) {
         cakes_tool_before = cakes_belt[static_cast<std::size_t>(slot)];
+        // Hard cap at three pans on the cake.  Shape-change of the top pan is still allowed
+        // (handled inside use_tool); a fourth pan on top of anything else is blocked here
+        // so a stale model can never admit it either.
+        if (station == 1) {
+            int pans = 0;
+            for (const auto& layer : cakes_tool_before.layers) {
+                if (layer.station == 1 || (layer.index >= 3 && layer.index <= 5)) ++pans;
+            }
+            const bool top_pan =
+                !cakes_tool_before.layers.empty() &&
+                (cakes_tool_before.layers.back().station == 1 ||
+                 (cakes_tool_before.layers.back().index >= 3 &&
+                  cakes_tool_before.layers.back().index <= 5));
+            if (pans >= 3 && !top_pan) {
+                play_cake_sfx("CC_TOOLBUTTONS");
+                play_cake_sfx("BAD_MOVE");
+                cakes_tools_shake(station);
+                std::printf(
+                    "cakes: station %d (pan), LAYERS %d -> refused, already %d pan(s), %d move(s)\n",
+                    station, index, pans, cakes_moves);
+                return;
+            }
+        }
         pple::CakeLayer added;
         const pple::CakeUse use =
             cakes_model.use_tool(cakes_belt[static_cast<std::size_t>(slot)], station, index, added,
@@ -240,12 +263,14 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
-        std::printf("cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)\n", station,
+        std::printf("cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)
+", station,
                     cakes_station_name(station), index,
                     reachable ? "the cake cannot take it" : "there is no cake under it", cakes_moves);
         return;
     }
-    std::printf("cakes: station %d (%s), LAYERS %d -> %s, %d layer(s), %d move(s)\n", station,
+    std::printf("cakes: station %d (%s), LAYERS %d -> %s, %d layer(s), %d move(s)
+", station,
                 cakes_station_name(station), index, answer,
                 static_cast<int>(cakes_belt[static_cast<std::size_t>(slot)].layers.size()),
                 cakes_moves);
@@ -419,7 +444,8 @@ void App::cakes_solve() {
             cakes_transport_finish_slide();
         }
     }
-    std::printf("cakes solve: finished, %s, score %d, %d correct, %d missed, %d move(s)\n",
+    std::printf("cakes solve: finished, %s, score %d, %d correct, %d missed, %d move(s)
+",
                 cakes_won ? "WON" : "LOST", cakes_score, cakes_correct, cakes_missed, cakes_moves);
 }
 
