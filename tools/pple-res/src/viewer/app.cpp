@@ -255,6 +255,16 @@ int App::run(int argc, char** argv) {
     // canvas when the session starts, so the game owns the keyboard without a click on the page.
     SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#canvas");
 #endif
+#ifdef __EMSCRIPTEN__
+    // SDL takes keyboard events from the element this hint names; the web shell focuses the
+    // canvas when the session starts, so the game owns the keyboard without a click on the page.
+    SDL_SetHint(SDL_HINT_EMSCRIPTEN_KEYBOARD_ELEMENT, "#canvas");
+#endif
+
+#ifdef __ANDROID__
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
+#endif
+
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         std::fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
