@@ -114,8 +114,13 @@ void set_sfx_audio_dir(const std::string& dir) {
 // a reason, and a missing sound is not fatal: the game plays on in silence.
 bool load_audio_pcm(const Bundle& bundle, const Bundle::Slot& slot, const std::string& event,
                     pple::PcmAudio& out, std::string& error) {
-#ifdef __EMSCRIPTEN__
-    const std::string dir = g_sfx_audio_dir.empty() ? std::string("/audio") : g_sfx_audio_dir;
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    const std::string dir =
+#if defined(__EMSCRIPTEN__)
+        g_sfx_audio_dir.empty() ? std::string("/audio") : g_sfx_audio_dir;
+#else
+        g_sfx_audio_dir;
+#endif
     const std::string path = dir + "/" + event + ".wav";
     const std::vector<std::uint8_t> bytes = slurp_file(path);
     if (bytes.empty()) {
