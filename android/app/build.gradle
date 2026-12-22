@@ -17,6 +17,11 @@ android {
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a'
         }
+                externalNativeBuild {
+            cmake {
+                targets 'main'
+            }
+        }
     }
 
     buildFeatures {
@@ -27,7 +32,6 @@ android {
     cmake {
         path '../../tools/pple-res/CMakeLists.txt'
         version '3.22.1'
-        targets 'main'
     }
 }
 
@@ -41,4 +45,5 @@ android {
 dependencies {
     implementation files('libs/SDL3-3.4.10.aar')
     implementation files('libs/SDL3_ttf-3.2.2.aar')
+    implementation files('libs/SDL3_image-3.4.10.aar')
 }

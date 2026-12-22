@@ -219,6 +219,10 @@ if(ANDROID AND PPLE_BUILD_VIEW)
   list(REMOVE_ITEM PPLE_ANDROID_VIEW_SOURCES
     src/view_main.cpp
   )
+  
+  list(APPEND PPLE_ANDROID_VIEW_SOURCES
+  src/viewer/jpeg.cpp
+)
 
   set_target_properties(pple_core pple_audio PROPERTIES
     POSITION_INDEPENDENT_CODE ON
