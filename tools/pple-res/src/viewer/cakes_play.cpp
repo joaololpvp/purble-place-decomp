@@ -624,7 +624,9 @@ void App::cakes_redraw() {
             cakes_draw_cake(cakes_tool_before, x, 220 + y, cakes_tool_replacing ? 1 : 0);
         else if (cakes_tool_station_running == 4 && cakes_tool_time >= cakes_tool_reveal_at)
             cakes_draw_cake(cakes_belt[p], x, 220 + y);
-        else cakes_draw_cake(cakes_tool_before, x, 220 + y);
+        else if (cakes_tool_station_running == 1 && cakes_tool_pan_returning)
+    cakes_draw_cake(cakes_tool_before, x, 220 + y, 1);
+else cakes_draw_cake(cakes_tool_before, x, 220 + y);
     }
     cakes_tools_draw();
     cakes_transport_draw(true);
