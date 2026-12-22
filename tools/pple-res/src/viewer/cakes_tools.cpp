@@ -410,15 +410,15 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
         const float land = trigger + drop.seconds;
 
         if (station == 1 && cakes_tool_pan_returning && falling && !falling->anims.empty()) {
-            // Return the old pan upward (faster than the place drop), then drop the new
-            // shape.  The new drop starts ~45% through the return so the swap feels snappy.
+            // Return the old pan upward, then drop the new shape.  A bit faster than the
+            // place drop, but not rushed: new shape starts ~65% through the return.
             play(falling, trigger, -1, true);
             const float return_drop =
-                pple::animation_drop(end_y, -220.0f, 0, -8, -2.5f, false, true).seconds;
+                pple::animation_drop(end_y, -220.0f, 0, -5.5f, -1.4f, false, true).seconds;
             const std::size_t pan_index = cakes_tool_playing.back().index;
             cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
             cakes_tool_playing.back().finish = trigger + return_drop;
-            const float new_pan_start = trigger + return_drop * 0.45f;
+            const float new_pan_start = trigger + return_drop * 0.65f;
             cakes_tool_total = std::max(cakes_tool_total, cakes_tool_playing.back().finish);
 
             play(falling, new_pan_start, static_cast<int>(pan_index));
@@ -549,7 +549,7 @@ void App::cakes_tools_draw() {
             if (tool->station == 1 && part.element == "FallingSprite") {
                 const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
                 const auto drop = pan_returning
-                    ? pple::animation_drop(end_y, -220.0f, local_time, -8, -2.5f, false, true)
+                    ? pple::animation_drop(end_y, -220.0f, local_time, -5.5f, -1.4f, false, true)
                     : pple::animation_drop(-220.0f, end_y, local_time, 4, 1, true);
                 local_time = std::max(0.0f, local_time - drop.seconds);
             }
@@ -608,7 +608,7 @@ void App::cakes_tools_draw() {
                 const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
                 // Drop grows the pan; return shrinks it the same way in reverse.
                 const auto drop = pan && pan_returning
-                    ? pple::animation_drop(end_y, -220.0f, elapsed, -8, -2.5f, false, true)
+                    ? pple::animation_drop(end_y, -220.0f, elapsed, -5.5f, -1.4f, false, true)
                     : pple::animation_drop(pan ? -220.0f : -170.0f, end_y, elapsed,
                                            pan ? 4.0f : 1.0f, pan ? 1.0f : 0.4f, pan);
                 base_y = ay + drop.y;
