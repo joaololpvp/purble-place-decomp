@@ -220,13 +220,16 @@ void App::cakes_use_tool(int station, int index) {
             cakes_model.use_tool(cakes_belt[static_cast<std::size_t>(slot)], station, index, added,
                                  [] { return std::rand(); });
         cakes_tool_replacing = use == pple::CakeUse::Replaced || use == pple::CakeUse::Stripped;
-cakes_tool_pan_returning =
-    station == 1 && use == pple::CakeUse::Replaced &&
-    std::any_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
-                [](const pple::CakeLayer& layer) { return layer.station == 1; }) &&
-    std::none_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
-                 [](const pple::CakeLayer& layer) { return layer.station == 0; });
-switch (use) {
+        // When the top layer was already a pan (no batter yet) and a different shape was
+        // chosen, play the old pan returning upward and only then drop the new shape.
+        // Same-shape clicks are refused in CakeModel::use_tool, so this is always a change.
+        cakes_tool_pan_returning =
+            station == 1 && use == pple::CakeUse::Replaced &&
+            std::any_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
+                        [](const pple::CakeLayer& layer) { return layer.station == 1; }) &&
+            std::none_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
+                         [](const pple::CakeLayer& layer) { return layer.station == 0; });
+        switch (use) {
             case pple::CakeUse::Added: answer = "added"; break;
             case pple::CakeUse::Replaced: answer = "replaced the top layer"; break;
             case pple::CakeUse::Stripped: answer = "stripped the top layers"; break;
@@ -625,8 +628,9 @@ void App::cakes_redraw() {
         else if (cakes_tool_station_running == 4 && cakes_tool_time >= cakes_tool_reveal_at)
             cakes_draw_cake(cakes_belt[p], x, 220 + y);
         else if (cakes_tool_station_running == 1 && cakes_tool_pan_returning)
-    cakes_draw_cake(cakes_tool_before, x, 220 + y, 1);
-else cakes_draw_cake(cakes_tool_before, x, 220 + y);
+            cakes_draw_cake(cakes_tool_before, x, 220 + y, 1);
+        else
+            cakes_draw_cake(cakes_tool_before, x, 220 + y);
     }
     cakes_tools_draw();
     cakes_transport_draw(true);
