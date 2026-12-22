@@ -240,33 +240,43 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
     if (station < 0 || station > 5) return CakeUse::Refused;
     // Cake::CanAddLayer (0x10005658C): an empty platter takes a pan and nothing else.
     if (cake.layers.empty() && station != 1) return CakeUse::Refused;
-    // Floor = one pan (optionally with its batter).  Max three floors:
+    // Floor = one pan + its batter.  Max three floors:
     //   pan -> batter -> pan -> batter -> pan -> batter  |  next pan refused
-    // Replacing the top pan shape, or swapping the top batter flavour, is still allowed.
+    // The only pan action allowed at 3 floors is changing the shape of the top pan.
     constexpr int kMaxFloors = 3;
     int pan_count = 0, batter_count = 0;
     for (const auto& layer : cake.layers) {
-        if (layer.station == 1) ++pan_count;
-        else if (layer.station == 0) ++batter_count;
+        // Count by station and by LAYERS index so a mis-tagged layer still counts.
+        if (layer.station == 1 || (layer.index >= 3 && layer.index <= 5)) ++pan_count;
+        if (layer.station == 0 || layer.index <= 2) ++batter_count;
     }
     const bool top_is_pan =
-        !cake.layers.empty() && cake.layers.back().station == 1;
+        !cake.layers.empty() &&
+        (cake.layers.back().station == 1 ||
+         (cake.layers.back().index >= 3 && cake.layers.back().index <= 5));
     const bool top_is_batter =
-        !cake.layers.empty() && cake.layers.back().station == 0;
+        !cake.layers.empty() &&
+        (cake.layers.back().station == 0 || cake.layers.back().index <= 2);
 
-    // Same pan shape on top of a pan -> refuse (matches original).
+    // Same pan shape on top of a pan -> refuse.
     if (station == 1 && top_is_pan && cake.layers.back().shape == added.shape)
         return CakeUse::Refused;
-    // Fourth empty pan on top of batter (or anything that is not replacing a pan) -> refuse.
-    if (station == 1 && !top_is_pan && pan_count >= kMaxFloors)
+    // Already three pans: only shape-change of the top pan is allowed (top must be a pan).
+    // A fourth pan on top of batter/filling/icing/etc. is always refused.
+    if (station == 1 && pan_count >= kMaxFloors && !top_is_pan)
+        return CakeUse::Refused;
+    // Also refuse a new pan once three batters are already on the cake (three finished floors).
+    if (station == 1 && batter_count >= kMaxFloors && !top_is_pan)
         return CakeUse::Refused;
 
     // Same batter flavour on top of that batter -> refuse.
-    // A different flavour replaces the top batter (op 6).  A new batter on a pan is only
-    // allowed while there are fewer than three batters already.
+    // A different flavour replaces the top batter (op 6).
     if (station == 0 && top_is_batter && cake.layers.back().index == index)
         return CakeUse::Refused;
+    // New batter only on a pan, and only while under the floor cap.
     if (station == 0 && !top_is_batter && batter_count >= kMaxFloors)
+        return CakeUse::Refused;
+    if (station == 0 && !top_is_batter && !top_is_pan && pan_count >= kMaxFloors)
         return CakeUse::Refused;
     // Only commit the cake's shape once the use is accepted.
     if (index >= 3 && index <= 5) {
