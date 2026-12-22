@@ -185,6 +185,13 @@ bool play_pair_sfx(const std::string& event) {
     if (!g_sfx_enabled || !g_sfx_ready) return false;
     PairSfx& sfx = pair_sfx(event);
     if (!sfx.ok || sfx.stream == nullptr) return false;
+    // One-shot SFX must not stack: rapid clicks (belt arrows, tool buttons) used to
+    // queue every sample and keep chirping long after the player stopped.  If this
+    // stream still has data left, drop it and start fresh so only the latest click
+    // is heard instead of a backlog of N presses.
+    const int queued = SDL_GetAudioStreamQueued(sfx.stream);
+    if (queued > 0)
+        SDL_ClearAudioStream(sfx.stream);
     return SDL_PutAudioStreamData(sfx.stream, sfx.audio.samples.data(),
                static_cast<int>(sfx.audio.samples.size() * sizeof(std::int16_t))) &&
            SDL_ResumeAudioStreamDevice(sfx.stream);
