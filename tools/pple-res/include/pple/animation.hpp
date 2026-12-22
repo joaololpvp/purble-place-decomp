@@ -23,6 +23,8 @@ AnimationValue animation_value(const AnimationSet& set, float time, bool reverse
 float animation_cue_time(const AnimationSet& set, int value, float fallback);
 // The original pan/decoration timers integrate integer displacement at 60 Hz.
 struct AnimationDrop { float y = 0, scale = 1; float seconds = 0; };
+// grow: scale 0.1 -> 1 while falling onto the cake.
+// shrink: scale 1 -> 0.1 while returning to the machine (pan shape change).
 AnimationDrop animation_drop(float from, float to, float time, float velocity, float acceleration,
-                             bool grow = false);
+                             bool grow = false, bool shrink = false);
 }
