@@ -220,7 +220,13 @@ void App::cakes_use_tool(int station, int index) {
             cakes_model.use_tool(cakes_belt[static_cast<std::size_t>(slot)], station, index, added,
                                  [] { return std::rand(); });
         cakes_tool_replacing = use == pple::CakeUse::Replaced || use == pple::CakeUse::Stripped;
-        switch (use) {
+cakes_tool_pan_returning =
+    station == 1 && use == pple::CakeUse::Replaced &&
+    std::any_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
+                [](const pple::CakeLayer& layer) { return layer.station == 1; }) &&
+    std::none_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
+                 [](const pple::CakeLayer& layer) { return layer.station == 0; });
+switch (use) {
             case pple::CakeUse::Added: answer = "added"; break;
             case pple::CakeUse::Replaced: answer = "replaced the top layer"; break;
             case pple::CakeUse::Stripped: answer = "stripped the top layers"; break;
