@@ -97,8 +97,7 @@ public class PurblePlaceActivity extends SDLActivity {
                 font.getAbsolutePath(),
                 "--menu",
                 "--audio-dir",
-                audioDir.getAbsolutePath(),
-                "--mute"
+                audioDir.getAbsolutePath()
             };
 
         } catch (IOException e) {
