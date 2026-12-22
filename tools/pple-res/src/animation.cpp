@@ -79,12 +79,18 @@ float animation_cue_time(const AnimationSet& set, int value, float fallback) {
     for (const auto& cue : set.cues) if (!cue.complete && cue.value == value) return cue.time;
     return fallback;
 }
-AnimationDrop animation_drop(float from, float to, float time, float velocity, float acceleration, bool grow) {
+AnimationDrop animation_drop(float from, float to, float time, float velocity, float acceleration,
+                             bool grow, bool shrink) {
     AnimationDrop d{from, grow ? 0.1f : 1.0f, 0};
     const int ticks = std::clamp(static_cast<int>(std::max(0.0f, time) * 60), 0, 600);
     float y = from;
     for (int tick = 0; tick < 600; ++tick) {
-        const float scale = grow && to != from ? std::clamp((y - from) / (to - from) + 0.1f, 0.0f, 1.0f) : 1;
+        float scale = 1.0f;
+        if (to != from) {
+            const float t = std::clamp((y - from) / (to - from), 0.0f, 1.0f);
+            if (grow) scale = std::clamp(t + 0.1f, 0.0f, 1.0f);          // 0.1 -> 1.1
+            else if (shrink) scale = std::clamp(1.1f - t, 0.0f, 1.0f);   // 1.1 -> 0.1
+        }
         velocity += acceleration;
         y += static_cast<int>(velocity);
         const bool landed = acceleration >= 0 ? y >= to : y <= to;
