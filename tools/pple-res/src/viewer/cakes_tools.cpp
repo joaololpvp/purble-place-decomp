@@ -412,7 +412,7 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
         if (station == 1 && cakes_tool_pan_returning && falling && !falling->anims.empty()) {
             // Return the old pan upward, then drop the new shape.
             play(falling, trigger, -1, true);
-            const float return_drop = pple::animation_drop(end_y, -220.0f, 0, -4, -1, false).seconds;
+            const float return_drop = pple::animation_drop(end_y, -220.0f, 0, -4, -1, false, true).seconds;
             const std::size_t pan_index = cakes_tool_playing.back().index;
             cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
             cakes_tool_playing.back().finish += return_drop;
@@ -547,7 +547,7 @@ void App::cakes_tools_draw() {
             if (tool->station == 1 && part.element == "FallingSprite") {
                 const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
                 const auto drop = pan_returning
-                    ? pple::animation_drop(end_y, -220.0f, local_time, -4, -1, false)
+                    ? pple::animation_drop(end_y, -220.0f, local_time, -4, -1, false, true)
                     : pple::animation_drop(-220.0f, end_y, local_time, 4, 1, true);
                 local_time = std::max(0.0f, local_time - drop.seconds);
             }
@@ -601,17 +601,18 @@ void App::cakes_tools_draw() {
             const float height = cake_y - 220.0f - belt_y;
             float scale = 1;
             if (active && part.element == "FallingSprite" && (tool->station == 1 || tool->station == 2)) {
-    const bool pan = tool->station == 1;
-    const float elapsed = cakes_tool_time - playing.start;
-    const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
-    const auto drop = pan && pan_returning
-        ? pple::animation_drop(end_y, -220.0f, elapsed, -4, -1, false)
-        : pple::animation_drop(pan ? -220 : -170, end_y, elapsed,
-                               pan ? 4 : 1, pan ? 1 : 0.4f, pan);
-    base_y = ay + drop.y;
-    scale = drop.scale;
-    if (pan && !pan_returning) v.alpha *= scale;
-} else if (active && tool->station == 0 && part.element == "FallingSprite") {
+                const bool pan = tool->station == 1;
+                const float elapsed = cakes_tool_time - playing.start;
+                const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
+                // Drop grows the pan; return shrinks it the same way in reverse.
+                const auto drop = pan && pan_returning
+                    ? pple::animation_drop(end_y, -220.0f, elapsed, -4, -1, false, true)
+                    : pple::animation_drop(pan ? -220.0f : -170.0f, end_y, elapsed,
+                                           pan ? 4.0f : 1.0f, pan ? 1.0f : 0.4f, pan);
+                base_y = ay + drop.y;
+                scale = drop.scale;
+                if (pan) v.alpha *= scale;  // fade both on the way down and on the way back
+            } else if (active && tool->station == 0 && part.element == "FallingSprite") {
                 if (v.frame >= 2) base_y += cakes_cake_top_y(cakes_tool_before, cakes_tool_replacing ? 1 : 0);
             } else if (active && tool->station == 5 &&
                        (part.element == "StreamSprite" || part.element == "SplatSprite")) {
