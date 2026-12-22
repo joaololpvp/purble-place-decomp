@@ -209,7 +209,7 @@ void App::cakes_transport_draw(bool foreground) {
             // on the next unfilled slot for a rejection. Unfilled slots stay blank.
             state = 0;
             frame = readout < cakes_correct ? 2 : 0;
-            item.alpha = readout < cakes_correct ? 255 : 0;
+            item.alpha = readout < cakes_model.vars(cakes_difficulty).cakes_needed ? 255 : 0;
             if (readout >= cakes_correct && readout == cakes_transport.readout_slot &&
                 cakes_transport.readout_time >= 0) {
                 frame = 1;
