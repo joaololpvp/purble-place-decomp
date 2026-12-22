@@ -236,16 +236,26 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
     added.shape = cake.shape;
     if (index >= 3 && index <= 5) {
         added.shape = index - 3;
-        cake.shape = index - 3;
     }
     if (station < 0 || station > 5) return CakeUse::Refused;
     // Cake::CanAddLayer (0x10005658C): an empty platter takes a pan and nothing else.
     if (cake.layers.empty() && station != 1) return CakeUse::Refused;
+    // Refuse selecting the same pan shape again while the top layer is already that pan.
+    // Multi-layer cakes still place the same shape after batter (top is batter, not pan).
+    if (station == 1 && !cake.layers.empty() && cake.layers.back().station == 1 &&
+        cake.layers.back().shape == added.shape) {
+        return CakeUse::Refused;
+    }
+    // Only commit the cake's shape once the use is accepted.
+    if (index >= 3 && index <= 5) {
+        cake.shape = index - 3;
+    }
     const int current = cake.layers.empty() ? -1 : layer_class(cake.layers.back().station);
     const int op = cake.layers.empty() ? 6 : kLayerOperation[static_cast<std::size_t>(current)]
                                                        [static_cast<std::size_t>(station)];
     const CakeLayerDef* def = layer(index);
     const int delta = def == nullptr ? 0 : def->delta_for(added.shape);
+    bool replaced_top = false;
     switch (op) {
         case 0:
             return CakeUse::Refused;
@@ -255,9 +265,12 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
         case 6:
             // The top layer is replaced.  ComfyCakesGame::GenerateCorrectCake's own sequence
             // starts with a pan, so a first-use pan on an empty platter is the same path.
+            // When the platter already had a layer, report Replaced so the viewer can play the
+            // pan-return animation before the new shape drops in.
             if (!cake.layers.empty()) {
                 cake.height_delta -= delta_of(cake.layers.back());
                 cake.layers.pop_back();
+                replaced_top = true;
             }
             break;
         case 3:
@@ -305,7 +318,8 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
     }
     cake.layers.push_back(added);
     cake.height_delta += delta;
-    return op == 2 ? CakeUse::Replaced : CakeUse::Added;
+    // op 2 is always a replace; op 6 is the pan path and is a replace when something was removed.
+    return (op == 2 || replaced_top) ? CakeUse::Replaced : CakeUse::Added;
 }
 
 CakeCompare CakeModel::compare(const Cake& a, const Cake& b) const {
