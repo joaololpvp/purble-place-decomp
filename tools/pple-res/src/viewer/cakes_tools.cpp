@@ -353,6 +353,7 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
     cakes_tool_playing.clear();
     cakes_tool_total = 0;
     cakes_tool_reveal_at = 0;
+    cakes_tool_pan_returning = false;
     if (tool == nullptr) { cakes_tool_total = 0.6f; return; }
     const auto find = [&](const char* element) -> const CakeToolPart* {
         for (const auto& part : tool->parts) if (part.element == element) return &part;
@@ -402,6 +403,13 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
         static const char* fills[] = {"RoundFillingSprite", "RectangleFillingSprite", "HeartFillingSprite"};
         play(find(fills[std::clamp(shape, 0, 2)]), 0);
     } else if (station == 1 || station == 2) {
+    	if (station == 1 && cakes_tool_replacing &&
+        std::any_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
+                    [](const pple::CakeLayer& layer) { return layer.station == 1; }) &&
+        std::none_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
+                     [](const pple::CakeLayer& layer) { return layer.station == 0; })) {
+        cakes_tool_pan_returning = true;
+    }
         // Pan: speed 4 then +1/tick. Decoration: speed 1 then +0.4/tick, both 60 Hz.
         const float start_y = station == 1 ? -220.0f : -170.0f;
         const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
