@@ -13,7 +13,7 @@
         android:allowBackup="false"
         android:hasCode="true"
         android:label="Purble Place"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
         <activity
