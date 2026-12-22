@@ -1,3 +1,4 @@
+
 package com.purbleplace.game;
 
 import android.content.res.AssetManager;
@@ -26,10 +27,33 @@ public class PurblePlaceActivity extends SDLActivity {
         }
     }
 
+    private void copyAudioAssets(AssetManager assets, File directory)
+            throws IOException {
+
+        String[] files = assets.list("audio");
+
+        if (files == null) {
+            throw new IOException("Could not list audio assets");
+        }
+
+        for (String name : files) {
+            if (!name.endsWith(".wav") && !name.equals("manifest.txt")) {
+                continue;
+            }
+
+            copyAsset(
+                assets,
+                "audio/" + name,
+                new File(directory, name)
+            );
+        }
+    }
+
     @Override
     protected String[] getArguments() {
         File gameDir = new File(getFilesDir(), "game");
         File fontDir = new File(getFilesDir(), "fonts");
+        File audioDir = new File(getFilesDir(), "audio");
 
         if (!gameDir.exists() && !gameDir.mkdirs()) {
             throw new RuntimeException("Could not create game directory");
@@ -37,6 +61,10 @@ public class PurblePlaceActivity extends SDLActivity {
 
         if (!fontDir.exists() && !fontDir.mkdirs()) {
             throw new RuntimeException("Could not create font directory");
+        }
+
+        if (!audioDir.exists() && !audioDir.mkdirs()) {
+            throw new RuntimeException("Could not create audio directory");
         }
 
         try {
@@ -59,6 +87,8 @@ public class PurblePlaceActivity extends SDLActivity {
             File font = new File(fontDir, "arial.ttf");
             copyAsset(assets, "fonts/arial.ttf", font);
 
+            copyAudioAssets(assets, audioDir);
+
             return new String[] {
                 new File(gameDir, files[0]).getAbsolutePath(),
                 new File(gameDir, files[1]).getAbsolutePath(),
@@ -66,6 +96,8 @@ public class PurblePlaceActivity extends SDLActivity {
                 "--font",
                 font.getAbsolutePath(),
                 "--menu",
+                "--audio-dir",
+                audioDir.getAbsolutePath(),
                 "--mute"
             };
 
@@ -75,11 +107,11 @@ public class PurblePlaceActivity extends SDLActivity {
     }
 
     @Override
-protected String[] getLibraries() {
-    return new String[] {
-        "SDL3",
-        "SDL3_ttf",
-        "main"
-    };
-}
+    protected String[] getLibraries() {
+        return new String[] {
+            "SDL3",
+            "SDL3_ttf",
+            "main"
+        };
+    }
 }
