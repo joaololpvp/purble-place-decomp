@@ -263,17 +263,17 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
-        std::printf("cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)
-", station,
-                    cakes_station_name(station), index,
-                    reachable ? "the cake cannot take it" : "there is no cake under it", cakes_moves);
+        std::printf(
+            "cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)\n", station,
+            cakes_station_name(station), index,
+            reachable ? "the cake cannot take it" : "there is no cake under it", cakes_moves);
         return;
     }
-    std::printf("cakes: station %d (%s), LAYERS %d -> %s, %d layer(s), %d move(s)
-", station,
-                cakes_station_name(station), index, answer,
-                static_cast<int>(cakes_belt[static_cast<std::size_t>(slot)].layers.size()),
-                cakes_moves);
+    std::printf(
+        "cakes: station %d (%s), LAYERS %d -> %s, %d layer(s), %d move(s)\n", station,
+        cakes_station_name(station), index, answer,
+        static_cast<int>(cakes_belt[static_cast<std::size_t>(slot)].layers.size()),
+        cakes_moves);
     // Use the station's own sound, including the two Advanced final touches.
     const char* event = nullptr;
     switch (station) {
@@ -444,9 +444,9 @@ void App::cakes_solve() {
             cakes_transport_finish_slide();
         }
     }
-    std::printf("cakes solve: finished, %s, score %d, %d correct, %d missed, %d move(s)
-",
-                cakes_won ? "WON" : "LOST", cakes_score, cakes_correct, cakes_missed, cakes_moves);
+    std::printf(
+        "cakes solve: finished, %s, score %d, %d correct, %d missed, %d move(s)\n",
+        cakes_won ? "WON" : "LOST", cakes_score, cakes_correct, cakes_missed, cakes_moves);
 }
 
 // ComfyCakesGame::OnCakeDone (0x10005C120) and CheckEndCondition (0x10005C7E8).  A cake that
