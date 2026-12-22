@@ -220,15 +220,14 @@ void App::cakes_use_tool(int station, int index) {
             cakes_model.use_tool(cakes_belt[static_cast<std::size_t>(slot)], station, index, added,
                                  [] { return std::rand(); });
         cakes_tool_replacing = use == pple::CakeUse::Replaced || use == pple::CakeUse::Stripped;
-        // When the top layer was already a pan (no batter yet) and a different shape was
-        // chosen, play the old pan returning upward and only then drop the new shape.
+        // When the top layer was already a pan and a different shape was chosen, play the
+        // old pan returning upward and only then drop the new shape.  Works for both
+        // single-layer and multi-layer cakes (lower stacks may already have batter).
         // Same-shape clicks are refused in CakeModel::use_tool, so this is always a change.
         cakes_tool_pan_returning =
             station == 1 && use == pple::CakeUse::Replaced &&
-            std::any_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
-                        [](const pple::CakeLayer& layer) { return layer.station == 1; }) &&
-            std::none_of(cakes_tool_before.layers.begin(), cakes_tool_before.layers.end(),
-                         [](const pple::CakeLayer& layer) { return layer.station == 0; });
+            !cakes_tool_before.layers.empty() &&
+            cakes_tool_before.layers.back().station == 1;
         switch (use) {
             case pple::CakeUse::Added: answer = "added"; break;
             case pple::CakeUse::Replaced: answer = "replaced the top layer"; break;
