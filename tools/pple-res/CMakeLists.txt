@@ -9,6 +9,12 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
+if(ANDROID)
+  set(PPLE_PLATFORM_ANDROID ON)
+else()
+  set(PPLE_PLATFORM_ANDROID OFF)
+endif()
+
 # ---------------------------------------------------------------------------
 # Core: PE resources, CAB/MSZIP, DEFLATE, PNG, SHA-256.  Standard library only.
 # ---------------------------------------------------------------------------
@@ -105,12 +111,14 @@ endforeach()
 # Viewer: pple-view (SDL3).  Skipped automatically when SDL3 is not present.
 # ---------------------------------------------------------------------------
 # third_party/ sits next to this project, not inside it.
-set(PPLE_SDL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL3-3.4.10/x86_64-w64-mingw32"
-    CACHE PATH "SDL3 development tree (contains include/SDL3, lib, bin)")
-set(PPLE_SDL_IMAGE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL3_image-3.4.6/x86_64-w64-mingw32"
-    CACHE PATH "SDL3_image development tree")
-set(PPLE_SDL_TTF_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL3_ttf-3.2.2/x86_64-w64-mingw32"
-    CACHE PATH "SDL3_ttf development tree")
+if(NOT ANDROID)
+  set(PPLE_SDL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL3-3.4.10/x86_64-w64-mingw32"
+      CACHE PATH "SDL3 development tree (contains include/SDL3, lib, bin)")
+  set(PPLE_SDL_IMAGE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL3_image-3.4.6/x86_64-w64-mingw32"
+      CACHE PATH "SDL3_image development tree")
+  set(PPLE_SDL_TTF_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/SDL3_ttf-3.2.2/x86_64-w64-mingw32"
+      CACHE PATH "SDL3_ttf development tree")
+endif()
 option(PPLE_BUILD_VIEW "Build the SDL3 resource viewer" ON)
 
 # One source list, two targets: the desktop viewer below and the browser build at the end of
@@ -148,7 +156,7 @@ set(PPLE_VIEW_SOURCES
   src/viewer/overlays.cpp
 )
 
-if(PPLE_BUILD_VIEW AND NOT EMSCRIPTEN)
+if(PPLE_BUILD_VIEW AND NOT EMSCRIPTEN AND NOT ANDROID)
   if(EXISTS "${PPLE_SDL_ROOT}/include/SDL3/SDL.h")
     add_executable(pple-view ${PPLE_VIEW_SOURCES})
     if(WIN32)
@@ -196,6 +204,39 @@ if(PPLE_BUILD_VIEW AND NOT EMSCRIPTEN)
   else()
     message(STATUS "pple-view: disabled, no SDL3 headers under ${PPLE_SDL_ROOT}")
   endif()
+endif()
+# ---------------------------------------------------------------------------
+# Android viewer: pple-view-android
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Android viewer: libmain.so
+# ---------------------------------------------------------------------------
+if(ANDROID AND PPLE_BUILD_VIEW)
+  find_package(SDL3 REQUIRED CONFIG)
+  find_package(SDL3_ttf REQUIRED CONFIG)
+
+  set(PPLE_ANDROID_VIEW_SOURCES ${PPLE_VIEW_SOURCES})
+  list(REMOVE_ITEM PPLE_ANDROID_VIEW_SOURCES
+    src/view_main.cpp
+  )
+
+  set_target_properties(pple_core pple_audio PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+  )
+
+  add_library(main SHARED
+    ${PPLE_ANDROID_VIEW_SOURCES}
+    src/viewer/android_main.cpp
+  )
+
+  target_link_libraries(main PRIVATE
+    pple_core
+    pple_audio
+    SDL3::SDL3
+    SDL3_ttf::SDL3_ttf
+  )
+
+  message(STATUS "pple-view-android: libmain.so configured")
 endif()
 
 # ---------------------------------------------------------------------------

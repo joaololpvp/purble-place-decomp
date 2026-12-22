@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.purbleplace.game'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.purbleplace.game'
+        minSdk 23
+        targetSdk 35
+
+        versionCode 1
+        versionName '1.0'
+
+        ndk {
+            abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    buildFeatures {
+        prefab true
+    }
+
+    externalNativeBuild {
+    cmake {
+        path '../../tools/pple-res/CMakeLists.txt'
+        version '3.22.1'
+        targets 'main'
+    }
+}
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation files('libs/SDL3-3.4.10.aar')
+    implementation files('libs/SDL3_ttf-3.2.2.aar')
+}
