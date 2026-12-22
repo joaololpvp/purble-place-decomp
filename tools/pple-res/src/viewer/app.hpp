@@ -299,6 +299,7 @@ private:
     int cakes_machine_type[6] = {};
     float cakes_tool_reveal_at = 0;
     bool cakes_tool_replacing = false;
+    bool cakes_tool_pan_returning = false;
     // Immutable borrowed-texture room cache. Frame layering must not reorder this baseline;
     // transport node indices refer to its original order.
     std::vector<DrawItem> cakes_room_draws;
