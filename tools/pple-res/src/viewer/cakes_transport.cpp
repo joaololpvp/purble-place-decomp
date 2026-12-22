@@ -40,6 +40,7 @@ bool App::cakes_transport_node(const pple::SceneItem& item, int state) {
     else if (key == "ShippingSign") anim = "ShippingSignNoDelivery";
     else if (key == "ScreenSlot") anim = "ScreenSlot";
     else if (key != "TimerBarSprite") return false;
+    if (key == "RedLight" && cakes_difficulty == 0) return true;
     const bool foreground = key == "CakeBox" || key == "DroppingBox";
     cakes_transport.nodes.push_back({item, key, cakes_transport.animations[anim],
         foreground ? -1 : static_cast<int>(scene_draws.size()), state});
