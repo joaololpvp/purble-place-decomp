@@ -219,10 +219,6 @@ if(ANDROID AND PPLE_BUILD_VIEW)
   list(REMOVE_ITEM PPLE_ANDROID_VIEW_SOURCES
     src/view_main.cpp
   )
-  
-  list(APPEND PPLE_ANDROID_VIEW_SOURCES
-  src/viewer/jpeg.cpp
-)
 
   set_target_properties(pple_core pple_audio PROPERTIES
     POSITION_INDEPENDENT_CODE ON
@@ -238,6 +234,11 @@ if(ANDROID AND PPLE_BUILD_VIEW)
     pple_audio
     SDL3::SDL3
     SDL3_ttf::SDL3_ttf
+    SDL3_image::SDL3_image
+  )
+  
+  target_compile_definitions(main PRIVATE
+    PPLE_HAVE_SDL_IMAGE=1
   )
 
   message(STATUS "pple-view-android: libmain.so configured")
@@ -305,4 +306,3 @@ if(EMSCRIPTEN AND PPLE_BUILD_VIEW)
   endforeach()
   message(STATUS "pple-view-web: enabled (Emscripten), fonts preloaded from web/fonts")
 endif()
-
