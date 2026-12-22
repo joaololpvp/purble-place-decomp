@@ -402,22 +402,40 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
         static const char* fills[] = {"RoundFillingSprite", "RectangleFillingSprite", "HeartFillingSprite"};
         play(find(fills[std::clamp(shape, 0, 2)]), 0);
     } else if (station == 1 || station == 2) {
-        // Pan: speed 4 then +1/tick. Decoration: speed 1 then +0.4/tick, both 60 Hz.
-        const float start_y = station == 1 ? -220.0f : -170.0f;
-        const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
-        const auto drop = pple::animation_drop(start_y, end_y, 0, station == 1 ? 4 : 1,
-                                              station == 1 ? 1 : 0.4f, station == 1);
-        const float land = trigger + drop.seconds;
+    // Pan: speed 4 then +1/tick. Decoration: speed 1 then +0.4/tick, both 60 Hz.
+    const float start_y = station == 1 ? -220.0f : -170.0f;
+    const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
+    const auto drop = pple::animation_drop(start_y, end_y, 0, station == 1 ? 4 : 1,
+                                          station == 1 ? 1 : 0.4f, station == 1);
+    const float land = trigger + drop.seconds;
+
+    if (station == 1 && cakes_tool_pan_returning && falling && !falling->anims.empty()) {
+        play(falling, trigger, -1, true);
+        const float return_drop = pple::animation_drop(end_y, -220.0f, 0, -4, -1, false).seconds;
+        const std::size_t pan_index = cakes_tool_playing.back().index;
+        cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
+        cakes_tool_playing.back().finish += return_drop;
+        const float new_pan_start = cakes_tool_playing.back().finish;
+        cakes_tool_total = std::max(cakes_tool_total, new_pan_start);
+
+        play(falling, new_pan_start, static_cast<int>(pan_index));
+        if (!cakes_tool_playing.empty()) {
+            cakes_tool_playing.back().finish += drop.seconds;
+            cakes_tool_total = std::max(cakes_tool_total, cakes_tool_playing.back().finish);
+        }
+    } else {
         play(falling, trigger);
         if (station == 1 && falling && !cakes_tool_playing.empty()) {
             cakes_tool_playing.back().finish += drop.seconds;
             cakes_tool_total = std::max(cakes_tool_total, cakes_tool_playing.back().finish);
         }
-        if (station == 2 && !cakes_tool_playing.empty()) {
-            cakes_tool_playing.back().finish = land;
-            cakes_tool_total = std::max(action_end, land);
-        }
-        cakes_tool_reveal_at = trigger;
+    }
+
+    if (station == 2 && !cakes_tool_playing.empty()) {
+        cakes_tool_playing.back().finish = land;
+        cakes_tool_total = std::max(action_end, land);
+    }
+    cakes_tool_reveal_at = trigger;
     } else if (station == 3) {
         play(find("SplatSprite"), trigger);
     } else if (station == 5) {
@@ -473,6 +491,7 @@ void App::cakes_tools_stop() {
     cakes_tool_slot_running = -1;
     cakes_tool_type_running = -1;
     cakes_tool_time = 0.0f;
+    cakes_tool_pan_returning = false;
 }
 
 // The machine parts of the running animation, drawn over the room.  cakes_redraw has already
@@ -522,11 +541,15 @@ void App::cakes_tools_draw() {
         for (const CakeToolPlaying& playing : parts) {
             const CakeToolPart& part = *playing.part;
             float local_time = cakes_tool_time - playing.start;
-            if (tool->station == 1 && part.element == "FallingSprite") {
-                const auto drop = pple::animation_drop(-220, cakes_cake_top_y(cakes_tool_before, 0) - 65,
-                    local_time, 4, 1, true);
-                local_time = std::max(0.0f, local_time - drop.seconds);
-            }
+const bool pan_returning = active && tool->station == 1 &&
+                           part.element == "FallingSprite" && playing.sprite_state >= 0;
+if (tool->station == 1 && part.element == "FallingSprite") {
+    const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
+    const auto drop = pan_returning
+        ? pple::animation_drop(end_y, -220.0f, local_time, -4, -1, false)
+        : pple::animation_drop(-220.0f, end_y, local_time, 4, 1, true);
+    local_time = std::max(0.0f, local_time - drop.seconds);
+}
             AnimValue v = active && playing.start >= 0 && !part.anims.empty()
                 ? animation_value(part.anims[playing.index], local_time, playing.reverse) : AnimValue{};
             if (active && tool->station == 0 && part.element == "FallingSprite" && v.frame >= 7) continue;
@@ -544,6 +567,8 @@ void App::cakes_tools_draw() {
                     case 2: sprite_state = cakes_tool_type_running - 6; break;
                 }
             }
+            if (pan_returning)
+    sprite_state = playing.sprite_state;
             const viewer::Sprite sp = resolve_sprite(bundle, part.sprite, sprite_state);
             if (!sp.ok) {
                 std::fprintf(stderr, "cakes tool: %s, %s\n", part.sprite.c_str(), sp.note.c_str());
@@ -575,14 +600,17 @@ void App::cakes_tools_draw() {
             const float height = cake_y - 220.0f - belt_y;
             float scale = 1;
             if (active && part.element == "FallingSprite" && (tool->station == 1 || tool->station == 2)) {
-                const bool pan = tool->station == 1;
-                const auto drop = pple::animation_drop(pan ? -220 : -170,
-                    cakes_cake_top_y(cakes_tool_before, 0) - 65, cakes_tool_time - playing.start,
-                    pan ? 4 : 1, pan ? 1 : 0.4f, pan);
-                base_y = ay + drop.y;
-                scale = drop.scale;
-                if (pan) v.alpha *= scale;
-            } else if (active && tool->station == 0 && part.element == "FallingSprite") {
+    const bool pan = tool->station == 1;
+    const float elapsed = cakes_tool_time - playing.start;
+    const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
+    const auto drop = pan && pan_returning
+        ? pple::animation_drop(end_y, -220.0f, elapsed, -4, -1, false)
+        : pple::animation_drop(pan ? -220 : -170, end_y, elapsed,
+                               pan ? 4 : 1, pan ? 1 : 0.4f, pan);
+    base_y = ay + drop.y;
+    scale = drop.scale;
+    if (pan && !pan_returning) v.alpha *= scale;
+} else if (active && tool->station == 0 && part.element == "FallingSprite") {
                 if (v.frame >= 2) base_y += cakes_cake_top_y(cakes_tool_before, cakes_tool_replacing ? 1 : 0);
             } else if (active && tool->station == 5 &&
                        (part.element == "StreamSprite" || part.element == "SplatSprite")) {
