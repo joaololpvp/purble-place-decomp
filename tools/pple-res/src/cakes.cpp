@@ -278,6 +278,20 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
         return CakeUse::Refused;
     if (station == 0 && !top_is_batter && !top_is_pan && pan_count >= kMaxFloors)
         return CakeUse::Refused;
+
+    // Filling shares batter's matrix class (0), so filling-on-filling would be op 1 and
+    // stack forever.  Treat it like icing: re-pouring the same flavour keeps one layer,
+    // a different flavour replaces the top filling.
+    if (station == 3 && !cake.layers.empty() && cake.layers.back().station == 3) {
+        const CakeLayerDef* fill_def = layer(index);
+        const int fill_delta = fill_def == nullptr ? 0 : fill_def->delta_for(added.shape);
+        cake.height_delta -= delta_of(cake.layers.back());
+        cake.layers.pop_back();
+        cake.layers.push_back(added);
+        cake.height_delta += fill_delta;
+        return CakeUse::Replaced;
+    }
+
     // Only commit the cake's shape once the use is accepted.
     if (index >= 3 && index <= 5) {
         cake.shape = index - 3;
