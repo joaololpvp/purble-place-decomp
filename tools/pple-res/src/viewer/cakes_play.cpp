@@ -668,11 +668,19 @@ void App::cakes_redraw() {
         if (i >= target_begin && i < target_end) return 3;
         const auto& name = cakes_draw_names[i];
         if (name == "CakeScreen/BackgroundSprite") return 1;
-        if (name == "ScreenSprite") return 2;
-        if (name == "GlassSprite") return 4;
+        if (name == "ScreenSprite" || name.find("ScreenSprite") != std::string::npos) return 2;
+        if (name == "GlassSprite" || name.find("GlassSprite") != std::string::npos) return 4;
         if (name == "ShippingSignBackground") return 5;
         if (name == "ShippingSign") return 6;
         if (name == "ScreenSlot") return 7;
+        // Tool machines (pan dropper, batter, …) and their buttons must sit in front of
+        // the order TV.  The room rank table already puts them above the TV, but this
+        // per-frame reorder was flattening them to 0 and painting the screen over them.
+        if (name.find("Tool") != std::string::npos ||
+            name.find("CakePan") != std::string::npos ||
+            name.find("ButtonTool") != std::string::npos ||
+            name.find("HighlightSprite") != std::string::npos)
+            return 10;
         return 0;
     };
     std::stable_sort(order.begin(), order.end(), [&](auto a, auto b) { return rank(a) < rank(b); });
