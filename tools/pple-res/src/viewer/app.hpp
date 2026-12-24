@@ -123,7 +123,7 @@ private:
     void build_loading();
     void build_menu();
     void load_current(bool announce);
-    bool click_scene(float sx, float sy, bool motion_only);
+    bool click_scene(float sx, float sy, bool motion_only, bool release = false);
     void update_hover(float sx, float sy);
     // ---- tips, the Professor's state machine and the in-canvas dialogs (tips.cpp,
     // professor.cpp, overlays.cpp) -------------------------------------------------------
@@ -579,10 +579,9 @@ private:
     // node (UserInterface::ProcessMouseMove 0x100098498 -> SetFocus 0x1000992E0), and this room
     // rebuilds on a change exactly as the menu does.
     std::string cakes_hover_name;
-    // Belt arrow press art: NodeButton's third <Animation> (index 2).  Held briefly on click
-    // so the pressed frame is visible (hover alone only swaps to animation 1 / colour change).
+    // Belt arrow press art: NodeButton's third <Animation> (index 2).  Held while the pointer
+    // is down on the arrow; the slide (and button SFX) runs on release.
     std::string cakes_press_name;
-    Uint32 cakes_press_until = 0;
     // The Comfy Cakes play state.  The model's data (LAYERS.XML, COMFYCAKESVARS.XML) is loaded
     // once; the round's own state is rebuilt by cakes_new_game.
     pple::CakeModel cakes_model;
