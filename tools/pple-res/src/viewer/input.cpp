@@ -60,7 +60,7 @@ void App::update_hover(float sx, float sy) {
 // One click handler for the mouse and for --script-click, so a scripted run exercises the
 // same navigation a mouse does.  Coordinates are scene coordinates.  Returns false when the
 // window should close.
-bool App::click_scene(float sx, float sy, bool motion_only) {
+bool App::click_scene(float sx, float sy, bool motion_only, bool release) {
     // The difficulty chooser: three shipped buttons, hover art on motion, the choice starts the
     // game with the Professor's entrance and his "How To Play" bubbles.
     if (screen == Screen::Difficulty) {
