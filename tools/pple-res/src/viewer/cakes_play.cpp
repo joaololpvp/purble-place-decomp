@@ -500,8 +500,7 @@ void App::cakes_judge() {
             // Slot 0 is the chute; the pan machine sits at cakes_current_slot (3 Beginner, 2 else).
             // Auto right-slides after the inlet lands so the paper ends under the pan.
             cakes_paper_to_pan_slides = cakes_current_slot;
-            std::printf("cakes: one-at-a-time paper queued to pan slot %d (%d slide(s))
-",
+            std::printf("cakes: one-at-a-time paper queued to pan slot %d (%d slide(s))\n",
                         cakes_current_slot, cakes_paper_to_pan_slides);
         }
     }
