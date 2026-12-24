@@ -184,7 +184,11 @@ bool App::frame_step() {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
                 event.button.button == SDL_BUTTON_LEFT && view_scale > 0.0f) {
                 loop.running = click_scene((event.button.x - view_ox) / view_scale,
-                                           (event.button.y - view_oy) / view_scale, false);
+                                           (event.button.y - view_oy) / view_scale, false, false);
+            } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP &&
+                       event.button.button == SDL_BUTTON_LEFT && view_scale > 0.0f) {
+                loop.running = click_scene((event.button.x - view_ox) / view_scale,
+                                           (event.button.y - view_oy) / view_scale, false, true);
             } else
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 const SDL_Keycode key = event.key.key;
@@ -315,15 +319,7 @@ bool App::frame_step() {
             cakes_tools_advance(dt);
             const bool transport_moved = cakes_transport_advance(dt);
             cakes_tick = 0.0f;
-            // Belt-arrow press art expires: rebuild so the button returns to hover/idle.
-            bool press_cleared = false;
-            if (!cakes_press_name.empty() && SDL_GetTicks() >= cakes_press_until) {
-                cakes_press_name.clear();
-                cakes_press_until = 0;
-                press_cleared = true;
-            }
-            if (press_cleared) cakes_refresh();
-            else if (chef_moved || tools_moved || transport_moved || clock_moved) cakes_redraw();
+            if (chef_moved || tools_moved || transport_moved || clock_moved) cakes_redraw();
         }
         if (screen == Screen::Shop) shop_advance();
         // Purble Pairs runs on the engine's fixed 30 Hz step.
