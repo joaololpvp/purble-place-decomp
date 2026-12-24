@@ -240,13 +240,12 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
             game_to_menu();
             return true;
         }
-        if (hit->name == "SlideLeftButton") {
-            cakes_slide_left();
-            cakes_refresh();
-            return true;
-        }
-        if (hit->name == "SlideRightButton") {
-            cakes_slide_right();
+        if (hit->name == "SlideLeftButton" || hit->name == "SlideRightButton") {
+            // Show the pressed animation (index 2) briefly, then run the slide.
+            cakes_press_name = hit->name;
+            cakes_press_until = SDL_GetTicks() + 140;
+            if (hit->name == "SlideLeftButton") cakes_slide_left();
+            else cakes_slide_right();
             cakes_refresh();
             return true;
         }
