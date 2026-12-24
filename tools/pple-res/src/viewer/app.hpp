@@ -123,7 +123,7 @@ private:
     void build_loading();
     void build_menu();
     void load_current(bool announce);
-    bool click_scene(float sx, float sy, bool motion_only, bool release = false);
+    bool click_scene(float sx, float sy, bool motion_only);
     void update_hover(float sx, float sy);
     // ---- tips, the Professor's state machine and the in-canvas dialogs (tips.cpp,
     // professor.cpp, overlays.cpp) -------------------------------------------------------
@@ -215,7 +215,6 @@ private:
     CakeClock cakes_clock;
     bool cakes_automatic_slide = false;
     bool cakes_single_cake = false; // original RoundData+16 option, used by deterministic solve hook
-    int cakes_paper_to_pan_slides = 0;
     int cakes_minimum_moves = 0;
     // ---- Comfy Cakes: the tool machines -------------------------------------------
     // The six <Tool> machines of COMFYCAKESGAME.XML, their parts and the animations a button
@@ -580,9 +579,6 @@ private:
     // node (UserInterface::ProcessMouseMove 0x100098498 -> SetFocus 0x1000992E0), and this room
     // rebuilds on a change exactly as the menu does.
     std::string cakes_hover_name;
-    // Belt arrow press art: NodeButton's third <Animation> (index 2).  Held while the pointer
-    // is down on the arrow; the slide (and button SFX) runs on release.
-    std::string cakes_press_name;
     // The Comfy Cakes play state.  The model's data (LAYERS.XML, COMFYCAKESVARS.XML) is loaded
     // once; the round's own state is rebuilt by cakes_new_game.
     pple::CakeModel cakes_model;
