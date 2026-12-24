@@ -410,15 +410,17 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
         const float land = trigger + drop.seconds;
 
         if (station == 1 && cakes_tool_pan_returning && falling && !falling->anims.empty()) {
-            // Return the old pan upward, then drop the new shape.  A bit faster than the
-            // place drop, but not rushed: new shape starts ~65% through the return.
+            // Return the old pan upward (shrink), then drop the new shape (grow).
+            // Match place-drop magnitude more closely so the swap is readable: old pan
+            // leaves clearly before the new one lands, without feeling sluggish.
+            // New shape begins ~72% through the return (was 65% / faster velocities).
             play(falling, trigger, -1, true);
             const float return_drop =
-                pple::animation_drop(end_y, -220.0f, 0, -5.5f, -1.4f, false, true).seconds;
+                pple::animation_drop(end_y, -220.0f, 0, -4.2f, -1.0f, false, true).seconds;
             const std::size_t pan_index = cakes_tool_playing.back().index;
             cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
             cakes_tool_playing.back().finish = trigger + return_drop;
-            const float new_pan_start = trigger + return_drop * 0.65f;
+            const float new_pan_start = trigger + return_drop * 0.72f;
             cakes_tool_total = std::max(cakes_tool_total, cakes_tool_playing.back().finish);
 
             play(falling, new_pan_start, static_cast<int>(pan_index));
