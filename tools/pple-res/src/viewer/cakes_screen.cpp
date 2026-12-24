@@ -108,16 +108,9 @@ bool App::cakes_append(const pple::SceneItem& item, int state, int frame) {
     // Exactly one node is focused (UserInterface::ProcessMouseMove -> SetFocus), and a button's
     // focus art is the last frame of its second <Animation> (NodeButton::HandleEvent
     // 0x1000AAC92).  The screen is rebuilt on a hover change, as the menu is.
-    // Animation 0 = idle, 1 = hover/focus (enter), 2 = pressed.  Press wins over hover.
     int draw_state = state;
-    if (item.kind == pple::NodeKind::Button && key == cakes_press_name) draw_state = 2;
-    else if (item.kind == pple::NodeKind::Button && key == cakes_hover_name) draw_state = 1;
-    Sprite sprite = resolve_sprite(bundle, item.ref, draw_state);
-    // Some skins may omit the press strip; fall back to hover so the button never vanishes.
-    if (!sprite.ok && draw_state == 2) {
-        draw_state = key == cakes_hover_name ? 1 : 0;
-        sprite = resolve_sprite(bundle, item.ref, draw_state);
-    }
+    if (item.kind == pple::NodeKind::Button && key == cakes_hover_name) draw_state = 1;
+    const Sprite sprite = resolve_sprite(bundle, item.ref, draw_state);
     if (!sprite.ok) return false;
     std::string sheet_how;
     const auto* sheet_slot = bundle.resolve(sprite.requested, sheet_how);
