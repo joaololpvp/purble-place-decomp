@@ -215,6 +215,7 @@ private:
     CakeClock cakes_clock;
     bool cakes_automatic_slide = false;
     bool cakes_single_cake = false; // original RoundData+16 option, used by deterministic solve hook
+    int cakes_paper_to_pan_slides = 0;
     int cakes_minimum_moves = 0;
     // ---- Comfy Cakes: the tool machines -------------------------------------------
     // The six <Tool> machines of COMFYCAKESGAME.XML, their parts and the animations a button
