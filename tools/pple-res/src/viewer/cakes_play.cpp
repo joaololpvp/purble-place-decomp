@@ -339,11 +339,12 @@ void App::cakes_slide_left() {
             moved_slots.push_back(static_cast<int>(p - 1));
         }
     }
+    // Arrow SFX always fires on a player release, even when the belt cannot move.
+    play_cake_sfx("LEFT_BUTTON");
     if (moved_slots.empty()) {
         std::printf("cakes: the belt cannot slide left\n");
         return;
     }
-    play_cake_sfx("LEFT_BUTTON");
     play_cake_sfx("CC_CONVEYOR");
     ++cakes_slides;
     std::printf("cakes: the belt slid left (%d slide(s))\n", cakes_slides);
@@ -378,13 +379,14 @@ void App::cakes_slide_right() {
                     [](bool present) { return present; })) cakes_clock.entry_clear = true;
     const bool add = !cakes_single_cake &&
         cakes_clock.add_due(cakes_difficulty, cakes_model.vars(cakes_difficulty));
+    // Player arrow always ticks; automatic belt slides stay silent on the button SFX.
+    if (!cakes_automatic_slide) play_cake_sfx("RIGHT_BUTTON");
     if (moved_slots.empty() && !add) {
         // Automatic ticks still count towards the next paper on an empty line.
         if (cakes_automatic_slide) cakes_clock.slid(true);
         std::printf("cakes: the belt cannot slide right\n");
         return;
     }
-    if (!cakes_automatic_slide) play_cake_sfx("RIGHT_BUTTON");
     play_cake_sfx("CC_CONVEYOR");
     ++cakes_slides;
     std::printf("cakes: the belt slid right (%d slide(s))\n", cakes_slides);
