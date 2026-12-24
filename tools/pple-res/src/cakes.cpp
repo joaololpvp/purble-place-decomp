@@ -279,16 +279,19 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
     if (station == 0 && !top_is_batter && !top_is_pan && pan_count >= kMaxFloors)
         return CakeUse::Refused;
 
-    // Filling shares batter's matrix class (0), so filling-on-filling would be op 1 and
-    // stack forever.  Treat it like icing: re-pouring the same flavour keeps one layer,
-    // a different flavour replaces the top filling.
-    if (station == 3 && !cake.layers.empty() && cake.layers.back().station == 3) {
-        const CakeLayerDef* fill_def = layer(index);
-        const int fill_delta = fill_def == nullptr ? 0 : fill_def->delta_for(added.shape);
+    // Filling and icing share one "spread" slot on top of the batter.  The matrix treats
+    // filling as class 0, so filling-on-filling and icing-on-filling would be op 1 and stack.
+    // Re-pouring the same flavour keeps one layer; a different flavour or the other spread
+    // tool swaps the top spread (remove current, place the new one).
+    if ((station == 3 || station == 5) && !cake.layers.empty() &&
+        (cake.layers.back().station == 3 || cake.layers.back().station == 5)) {
+        const CakeLayerDef* spread_def = layer(index);
+        const int spread_delta =
+            spread_def == nullptr ? 0 : spread_def->delta_for(added.shape);
         cake.height_delta -= delta_of(cake.layers.back());
         cake.layers.pop_back();
         cake.layers.push_back(added);
-        cake.height_delta += fill_delta;
+        cake.height_delta += spread_delta;
         return CakeUse::Replaced;
     }
 
