@@ -214,7 +214,16 @@ private:
     CakeTransport cakes_transport;
     CakeClock cakes_clock;
     bool cakes_automatic_slide = false;
-    bool cakes_single_cake = false; // original RoundData+16 option, used by deterministic solve hook
+    // RoundData+16 "one cake at a time": Beginner is always on; Intermediate/Advanced use the
+    // options-screen flag `cakes_one_cake_at_a_time` (scaffolded for a future settings UI).
+    // `cakes_single_cake` is also forced true by the deterministic --cakes-solve hook.
+    bool cakes_single_cake = false;
+    bool cakes_one_cake_at_a_time = false; // future options: force one-cake on Intermediate/Advanced
+    bool cakes_is_one_at_a_time() const {
+        return cakes_difficulty == 0 || cakes_single_cake || cakes_one_cake_at_a_time;
+    }
+    // After a judged cake on one-at-a-time play, auto-slide the new wax paper under the pan.
+    int cakes_paper_to_pan_slides = 0;
     int cakes_minimum_moves = 0;
     // ---- Comfy Cakes: the tool machines -------------------------------------------
     // The six <Tool> machines of COMFYCAKESGAME.XML, their parts and the animations a button
