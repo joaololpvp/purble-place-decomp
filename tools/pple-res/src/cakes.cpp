@@ -295,6 +295,12 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
         return CakeUse::Replaced;
     }
 
+    // Flame only glazes icing — refuse on bare filling.  Sugar is allowed on filling;
+    // swapping that filling later is handled in the op-3 path (replace, do not stack).
+    if (station == 4 && index == 13 && !cake.layers.empty() &&
+        cake.layers.back().station == 3)
+        return CakeUse::Refused;
+
     // Only commit the cake's shape once the use is accepted.
     if (index >= 3 && index <= 5) {
         cake.shape = index - 3;
@@ -328,6 +334,14 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
                    layer_class(cake.layers.back().station) != 1 &&
                    layer_class(cake.layers.back().station) != 0)
                 pop_delta(cake);
+            // Filling shares class 0 with batter, so the strip stops ON an existing
+            // filling (e.g. after clearing sugar on top).  Pop it so the later push
+            // replaces the filling instead of stacking a second one.
+            if (station == 3 && !cake.layers.empty() && cake.layers.back().station == 3) {
+                cake.height_delta -= delta_of(cake.layers.back());
+                cake.layers.pop_back();
+                replaced_top = true;
+            }
             break;
         case 4:
             while (!cake.layers.empty() && cake.layers.back().station == 2) pop_delta(cake);
@@ -336,6 +350,8 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
             // Cake::AddLayer (0x100056939): glaze replaces icing in place, leaving
             // decorations above it. Sugar is inserted below the top decoration (0x100056C75).
             if (index == 13) {
+                // Flame only replaces an existing icing.  No icing → refuse.
+                bool glazed = false;
                 for (std::size_t i = cake.layers.size(); i-- > 0;) {
                     auto& top = cake.layers[i];
                     if (layer_class(top.station) == 0) break;
@@ -345,8 +361,9 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
                     cake.height_delta -= delta_of(top);
                     top = added;
                     cake.height_delta += delta_of(top);
+                    glazed = true;
                 }
-                return CakeUse::Replaced;
+                return glazed ? CakeUse::Replaced : CakeUse::Refused;
             }
             if (index != 14) return CakeUse::Refused;
             for (std::size_t i = cake.layers.size(); i-- > 0;) {
