@@ -2,11 +2,26 @@
 #include "audio.hpp"
 #include <algorithm>
 #include <cstdio>
+#include <map>
 
 namespace pple::viewer {
 namespace {
 std::string key_of(const pple::SceneItem& item) {
     return item.name.empty() ? item.instance : item.name;
+}
+
+// Resting point on the vertical chute after CakeSlideDownLeft finishes — same place a
+// paper sits after ConveyorBelt::AddCake's inlet.  belt_position(0)=(66,-115) is behind
+// the order TV; the authored inlet ends further right so the paper stays visible.
+void chute_rest_position(const std::map<std::string, pple::AnimationSet>& animations,
+                         float& x, float& y) {
+    x = 100.0f;
+    y = -115.0f;
+    const auto it = animations.find("CakeSlideDownLeft");
+    if (it == animations.end() || it->second.total <= 0.0f) return;
+    const auto end = pple::animation_value(it->second, it->second.total);
+    x = 100.0f + end.dx;
+    y = -115.0f + end.dy;
 }
 }
 void App::cakes_transport_load() {
