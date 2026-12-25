@@ -168,6 +168,16 @@ bool App::cakes_transport_advance(float dt) {
         cakes_transport.belt_time += dt;
         if (cakes_transport.belt_time >= cakes_transport.belt_total) cakes_transport_finish_slide();
     }
+    // One-cake play: after the chute inlet lands, walk the empty wax paper under the pan
+    // machine (slot 3 Beginner / 2 otherwise) while the previous cake is still shipping.
+    if (cakes_paper_to_pan_slides > 0 && cakes_transport.inlet_time < 0 &&
+        cakes_transport.belt_time < 0 && !cakes_over) {
+        cakes_automatic_slide = true;
+        cakes_slide_right();
+        cakes_automatic_slide = false;
+        --cakes_paper_to_pan_slides;
+        return true;
+    }
     return moved;
 }
 void App::cakes_transport_draw(bool foreground) {
