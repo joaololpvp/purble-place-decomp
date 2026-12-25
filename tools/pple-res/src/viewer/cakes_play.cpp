@@ -159,6 +159,7 @@ void App::cakes_new_game(int difficulty) {
     cakes_transport.inlet_time = -1;
     cakes_automatic_slide = false;
     cakes_single_cake = false;
+    cakes_paper_to_pan_slides = 0;
     cakes_score = 0;
     cakes_bonus = 0;
     cakes_final = 0;
@@ -377,7 +378,7 @@ void App::cakes_slide_right() {
     const int entry_slots = cakes_difficulty == 0 ? 3 : 2;
     if (std::none_of(cakes_belt_present.begin(), cakes_belt_present.begin() + entry_slots,
                     [](bool present) { return present; })) cakes_clock.entry_clear = true;
-    const bool add = !cakes_single_cake &&
+    const bool add = !cakes_is_one_at_a_time() &&
         cakes_clock.add_due(cakes_difficulty, cakes_model.vars(cakes_difficulty));
     // Player arrow always ticks; automatic belt slides stay silent on the button SFX.
     if (!cakes_automatic_slide) play_cake_sfx("RIGHT_BUTTON");
@@ -490,11 +491,17 @@ void App::cakes_judge() {
     // the round is still running; the next right slide carries it into the line at slot 1.
     if (cakes_correct < v.cakes_needed && (cakes_difficulty == 0 || cakes_missed < v.missed_cakes_allowed)) {
         if (right) cakes_next_target(); // wrong cakes retry the existing order
-        // OnCakeDone (0x10005C485): only Beginner/single-cake play replaces
-        // immediately. Timed difficulties use the independent slide/spawn schedule.
-        if (cakes_difficulty == 0 || cakes_single_cake) {
+        // OnCakeDone (0x10005C485): one-cake play (Beginner, solve, or options flag)
+        // replaces immediately and walks the new wax paper under the pan machine while
+        // the previous cake ships to the box/trash. Timed multi-cake uses the schedule.
+        if (cakes_is_one_at_a_time()) {
             cakes_clock.elapsed = 0;
             cakes_add_paper();
+            // Slot 0 = chute; pan machine is cakes_current_slot (3 Beginner, 2 else).
+            cakes_paper_to_pan_slides = cakes_current_slot;
+            std::printf(
+                "cakes: one-at-a-time paper queued to pan slot %d (%d slide(s))\n",
+                cakes_current_slot, cakes_paper_to_pan_slides);
         }
     }
     if (cakes_correct >= v.cakes_needed) {
