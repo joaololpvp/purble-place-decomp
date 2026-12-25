@@ -1,6 +1,7 @@
 #include "app.hpp"
 #include "audio.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <map>
 
@@ -10,7 +11,7 @@ std::string key_of(const pple::SceneItem& item) {
     return item.name.empty() ? item.instance : item.name;
 }
 
-// Resting point on the vertical chute after CakeSlideDownLeft finishes — same place a
+// Resting point on the vertical chute after CakeSlideDownLeft finishes â€” same place a
 // paper sits after ConveyorBelt::AddCake's inlet.  belt_position(0)=(66,-115) is behind
 // the order TV; the authored inlet ends further right so the paper stays visible.
 void chute_rest_position(const std::map<std::string, pple::AnimationSet>& animations,
@@ -273,7 +274,8 @@ void App::cakes_transport_draw(bool foreground) {
             // cake falls into the trash.  Applying only .frame left Alpha-based blinks dark.
             if (dispatch && !cakes_transport.correct) {
                 const auto value = pple::animation_value(node.animation, shipping);
-                frame = static_cast<int>(value.frame);
+                // Arredonda: o XML vai de 0 a 1, e truncar deixava a luz quase sempre apagada.
+                frame = static_cast<int>(std::lround(value.frame));
                 item.alpha = static_cast<int>(value.alpha);
                 for (const auto& cue : node.animation.cues)
                     if (cue.complete && shipping >= cue.time) state = cue.value;
