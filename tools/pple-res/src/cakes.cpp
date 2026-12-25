@@ -240,6 +240,11 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
     if (station < 0 || station > 5) return CakeUse::Refused;
     // Cake::CanAddLayer (0x10005658C): an empty platter takes a pan and nothing else.
     if (cake.layers.empty() && station != 1) return CakeUse::Refused;
+    // Batter replaces only batter (flavour swap) or goes on a pan.  Filling shares the
+    // batter matrix class, so without this check batter-on-filling becomes op 6 and
+    // eats the filling.
+    if (station == 0 && !cake.layers.empty() && cake.layers.back().station == 3)
+        return CakeUse::Refused;
     // Floor = one pan + its batter.  Max three floors:
     //   pan -> batter -> pan -> batter -> pan -> batter  |  next pan refused
     // The only pan action allowed at 3 floors is changing the shape of the top pan.
