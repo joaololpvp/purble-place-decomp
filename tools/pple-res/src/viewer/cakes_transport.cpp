@@ -68,19 +68,20 @@ void App::cakes_transport_position(int slot, float& x, float& y) const {
     }
 }
 void App::cakes_transport_finish_slide() {
-    // Always snap to the slot grid.  Scaled animation endpoints can leave a paper that
-    // returned to the chute/vertical segment with a horizontal-belt Y (or the reverse),
-    // which draws it behind the order TV instead of on the belt.
+    // Snap every moved cake to its resting grid point.  Slot 0 uses the inlet's authored
+    // end (same as a freshly spawned paper), not belt_position(0), so a manual return to
+    // the vertical chute stays in front of the order TV.
     if (cakes_transport.inlet_time >= 0) {
         float x = 0.0f, y = 0.0f;
-        pple::CakeModel::belt_position(0, x, y);
+        chute_rest_position(cakes_transport.animations, x, y);
         cakes_transport.positions[0] = {x, y};
         cakes_transport.inlet_time = -1;
     }
     if (cakes_transport.belt_time < 0) return;
     for (const auto& motion : cakes_transport.motion) {
         float x = 0.0f, y = 0.0f;
-        pple::CakeModel::belt_position(motion.slot, x, y);
+        if (motion.slot <= 0) chute_rest_position(cakes_transport.animations, x, y);
+        else pple::CakeModel::belt_position(motion.slot, x, y);
         cakes_transport.positions[motion.slot] = {x, y};
     }
     cakes_transport.belt_time = -1;
@@ -104,7 +105,8 @@ void App::cakes_transport_slide(int direction, const std::vector<int>& moved_slo
             : direction > 0 ? "CakeSlideRight" : "CakeSlideLeft";
         CakeBeltMotion motion{static_cast<int>(slot), x, y, cakes_transport.animations[anim]};
         float target_x, target_y;
-        pple::CakeModel::belt_position(static_cast<int>(slot), target_x, target_y);
+        if (slot <= 0) chute_rest_position(cakes_transport.animations, target_x, target_y);
+        else pple::CakeModel::belt_position(static_cast<int>(slot), target_x, target_y);
         const auto end = pple::animation_value(motion.animation, motion.animation.total);
         // The resource moves 92px, but the slot grid is 98px. Retaining the raw
         // endpoint puts cakes increasingly left of the machines. Fit each axis
@@ -137,7 +139,7 @@ bool App::cakes_transport_advance(float dt) {
         const auto& anim = cakes_transport.animations["CakeSlideDownLeft"];
         if (cakes_transport.inlet_time >= anim.total) {
             float x = 0.0f, y = 0.0f;
-            pple::CakeModel::belt_position(0, x, y);
+            chute_rest_position(cakes_transport.animations, x, y);
             cakes_transport.positions[0] = {x, y};
             cakes_transport.inlet_time = -1;
         }
