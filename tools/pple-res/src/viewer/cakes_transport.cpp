@@ -11,7 +11,7 @@ std::string key_of(const pple::SceneItem& item) {
     return item.name.empty() ? item.instance : item.name;
 }
 
-// Resting point on the vertical chute after CakeSlideDownLeft finishes â€” same place a
+// Resting point on the vertical chute after CakeSlideDownLeft finishes — same place a
 // paper sits after ConveyorBelt::AddCake's inlet.  belt_position(0)=(66,-115) is behind
 // the order TV; the authored inlet ends further right so the paper stays visible.
 void chute_rest_position(const std::map<std::string, pple::AnimationSet>& animations,
