@@ -182,11 +182,8 @@ class CakeModel {
 
         // ConveyorBelt::SetCakePosition (0x100063074), inside the belt container.
         static void belt_position(int slot, float& x, float& y) {
-            // Slot 0 is the vertical chute.  ConveyorBelt::AddCake places paper at (100,-115);
-            // SetCakePosition's 66,-115 sits behind the order TV.  Keep the AddCake resting
-            // point so a manual slide back onto the chute matches a freshly spawned paper.
             if (slot <= 0) {
-                x = 100.0f;
+                x = 66.0f;
                 y = -115.0f;
             } else {
                 x = 98.0f * static_cast<float>(slot) - 66.0f;
