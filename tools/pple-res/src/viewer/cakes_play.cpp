@@ -490,7 +490,10 @@ void App::cakes_judge() {
     // ConveyorBelt::AddCake (0x100062E44) brings a replacement down the chute onto slot 0 while
     // the round is still running; the next right slide carries it into the line at slot 1.
     if (cakes_correct < v.cakes_needed && (cakes_difficulty == 0 || cakes_missed < v.missed_cakes_allowed)) {
-        if (right) cakes_next_target(); // wrong cakes retry the existing order
+        // One-cake play (Beginner / option): a correct delivery rolls a new TV order.
+        // Multi-cake Intermediate/Advanced keeps the same order for the whole round so
+        // every cake still on the belt stays valid against the same target.
+        if (right && cakes_is_one_at_a_time()) cakes_next_target();
         // OnCakeDone (0x10005C485): one-cake play (Beginner, solve, or options flag)
         // replaces immediately and walks the new wax paper under the pan machine while
         // the previous cake ships to the box/trash. Timed multi-cake uses the schedule.
@@ -502,6 +505,8 @@ void App::cakes_judge() {
             std::printf(
                 "cakes: one-at-a-time paper queued to pan slot %d (%d slide(s))\n",
                 cakes_current_slot, cakes_paper_to_pan_slides);
+        } else {
+            cakes_paper_to_pan_slides = 0;
         }
     }
     if (cakes_correct >= v.cakes_needed) {
