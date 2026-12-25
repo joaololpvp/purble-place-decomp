@@ -56,6 +56,12 @@ bool App::cakes_transport_node(const pple::SceneItem& item, int state) {
     else if (key == "ScreenSlot") anim = "ScreenSlot";
     else if (key != "TimerBarSprite") return false;
     if (key == "RedLight" && cakes_difficulty == 0) return true;
+    // RedLight is drawn in the foreground pass so a rejection flash is never covered by
+    // tools or the order TV.  Skip the static room copy (return true) to avoid a double.
+    if (key == "RedLight") {
+        cakes_transport.nodes.push_back({item, key, cakes_transport.animations[anim], -1, state});
+        return true;
+    }
     const bool foreground = key == "CakeBox" || key == "DroppingBox";
     cakes_transport.nodes.push_back({item, key, cakes_transport.animations[anim],
         foreground ? -1 : static_cast<int>(scene_draws.size()), state});
@@ -263,8 +269,21 @@ void App::cakes_transport_draw(bool foreground) {
                     if (cue.complete && shipping >= cue.time) state = cue.value;
             }
         } else if (node.key == "RedLight") {
-            if (dispatch && !cakes_transport.correct)
-                frame = static_cast<int>(pple::animation_value(node.animation, shipping).frame);
+            // OnCakeDone rejection: RedLightAnim drives CurrentFrame and/or Alpha while the
+            // cake falls into the trash.  Applying only .frame left Alpha-based blinks dark.
+            if (dispatch && !cakes_transport.correct) {
+                const auto value = pple::animation_value(node.animation, shipping);
+                frame = static_cast<int>(value.frame);
+                item.alpha = static_cast<int>(value.alpha);
+                for (const auto& cue : node.animation.cues)
+                    if (cue.complete && shipping >= cue.time) state = cue.value;
+                // Fallback if the resource is missing or has no frame/alpha track.
+                if (node.animation.total <= 0.0f) {
+                    const bool on = (static_cast<int>(shipping * 6.0f) % 2) == 0;
+                    frame = on ? 1 : 0;
+                    item.alpha = on ? 255 : 64;
+                }
+            }
         } else if (node.key == "ConveyorPlatform") {
             // This is the dispatch platform, not a main-belt roller. Belt slides and
             // replacement chute motion must not start/reset its frames on every update.
