@@ -184,11 +184,7 @@ bool App::frame_step() {
             if (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN &&
                 event.button.button == SDL_BUTTON_LEFT && view_scale > 0.0f) {
                 loop.running = click_scene((event.button.x - view_ox) / view_scale,
-                                           (event.button.y - view_oy) / view_scale, false, false);
-            } else if (event.type == SDL_EVENT_MOUSE_BUTTON_UP &&
-                       event.button.button == SDL_BUTTON_LEFT && view_scale > 0.0f) {
-                loop.running = click_scene((event.button.x - view_ox) / view_scale,
-                                           (event.button.y - view_oy) / view_scale, false, true);
+                                           (event.button.y - view_oy) / view_scale, false);
             } else
             if (event.type == SDL_EVENT_KEY_DOWN) {
                 const SDL_Keycode key = event.key.key;
