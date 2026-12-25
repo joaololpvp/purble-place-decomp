@@ -279,20 +279,30 @@ CakeUse CakeModel::use_tool(Cake& cake, int station, int index, CakeLayer& added
     if (station == 0 && !top_is_batter && !top_is_pan && pan_count >= kMaxFloors)
         return CakeUse::Refused;
 
-    // Filling and icing share one "spread" slot on top of the batter.  The matrix treats
-    // filling as class 0, so filling-on-filling and icing-on-filling would be op 1 and stack.
-    // Re-pouring the same flavour keeps one layer; a different flavour or the other spread
-    // tool swaps the top spread (remove current, place the new one).
-    if ((station == 3 || station == 5) && !cake.layers.empty() &&
-        (cake.layers.back().station == 3 || cake.layers.back().station == 5)) {
+    // Filling and icing share one "spread" slot on the current floor's batter.  The matrix
+    // treats filling as class 0, so strip-to-base stops ON filling and would leave it under
+    // icing (e.g. filling -> sugar -> icing kept the filling).  Strip every topping above the
+    // uppermost batter/pan by real station, then place a single spread layer.
+    if (station == 3 || station == 5) {
+        if (cake.layers.empty()) return CakeUse::Refused;
+        bool stripped = false;
+        while (!cake.layers.empty()) {
+            const int top_station = cake.layers.back().station;
+            // Stop on real batter (0) or pan (1) — never treat filling as a base.
+            if (top_station == 0 || top_station == 1) break;
+            cake.height_delta -= delta_of(cake.layers.back());
+            cake.layers.pop_back();
+            stripped = true;
+        }
+        if (cake.layers.empty()) return CakeUse::Refused;
+        // Spread only goes on batter, not on a bare pan.
+        if (cake.layers.back().station != 0) return CakeUse::Refused;
         const CakeLayerDef* spread_def = layer(index);
         const int spread_delta =
             spread_def == nullptr ? 0 : spread_def->delta_for(added.shape);
-        cake.height_delta -= delta_of(cake.layers.back());
-        cake.layers.pop_back();
         cake.layers.push_back(added);
         cake.height_delta += spread_delta;
-        return CakeUse::Replaced;
+        return stripped ? CakeUse::Replaced : CakeUse::Added;
     }
 
     // Flame only glazes icing — refuse on bare filling.  Sugar is allowed on filling;
