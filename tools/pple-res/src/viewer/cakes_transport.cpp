@@ -68,17 +68,20 @@ void App::cakes_transport_position(int slot, float& x, float& y) const {
     }
 }
 void App::cakes_transport_finish_slide() {
+    // Always snap to the slot grid.  Scaled animation endpoints can leave a paper that
+    // returned to the chute/vertical segment with a horizontal-belt Y (or the reverse),
+    // which draws it behind the order TV instead of on the belt.
     if (cakes_transport.inlet_time >= 0) {
-        const auto& anim = cakes_transport.animations["CakeSlideDownLeft"];
-        const auto value = pple::animation_value(anim, anim.total);
-        cakes_transport.positions[0] = {100 + value.dx, -115 + value.dy};
+        float x = 0.0f, y = 0.0f;
+        pple::CakeModel::belt_position(0, x, y);
+        cakes_transport.positions[0] = {x, y};
         cakes_transport.inlet_time = -1;
     }
     if (cakes_transport.belt_time < 0) return;
     for (const auto& motion : cakes_transport.motion) {
-        const auto value = pple::animation_value(motion.animation, motion.animation.total);
-        cakes_transport.positions[motion.slot] = {
-            motion.x + value.dx * motion.scale_x, motion.y + value.dy * motion.scale_y};
+        float x = 0.0f, y = 0.0f;
+        pple::CakeModel::belt_position(motion.slot, x, y);
+        cakes_transport.positions[motion.slot] = {x, y};
     }
     cakes_transport.belt_time = -1;
     cakes_transport.motion.clear();
@@ -133,8 +136,9 @@ bool App::cakes_transport_advance(float dt) {
         cakes_transport.inlet_time += dt;
         const auto& anim = cakes_transport.animations["CakeSlideDownLeft"];
         if (cakes_transport.inlet_time >= anim.total) {
-            const auto value = pple::animation_value(anim, anim.total);
-            cakes_transport.positions[0] = {100 + value.dx, -115 + value.dy};
+            float x = 0.0f, y = 0.0f;
+            pple::CakeModel::belt_position(0, x, y);
+            cakes_transport.positions[0] = {x, y};
             cakes_transport.inlet_time = -1;
         }
     }
