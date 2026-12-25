@@ -60,7 +60,7 @@ void App::update_hover(float sx, float sy) {
 // One click handler for the mouse and for --script-click, so a scripted run exercises the
 // same navigation a mouse does.  Coordinates are scene coordinates.  Returns false when the
 // window should close.
-bool App::click_scene(float sx, float sy, bool motion_only, bool release) {
+bool App::click_scene(float sx, float sy, bool motion_only) {
     // The difficulty chooser: three shipped buttons, hover art on motion, the choice starts the
     // game with the Professor's entrance and his "How To Play" bubbles.
     if (screen == Screen::Difficulty) {
@@ -224,13 +224,7 @@ bool App::click_scene(float sx, float sy, bool motion_only, bool release) {
         }
         if (motion_only) {
             const std::string want = hit == nullptr ? std::string{} : hit->name;
-            // Dragging off a held arrow cancels the press visual (release outside does nothing).
-            bool press_changed = false;
-            if (!cakes_press_name.empty() && want != cakes_press_name) {
-                cakes_press_name.clear();
-                press_changed = true;
-            }
-            if (want == cakes_hover_name && !press_changed) return true;
+            if (want == cakes_hover_name) return true;
             cakes_hover_name = want;
             std::printf("  hover: %s\n", want.empty() ? "nothing" : want.c_str());
             // The whole refresh, not just build_cakes: the rebuild drops the draw list, so the
@@ -240,34 +234,22 @@ bool App::click_scene(float sx, float sy, bool motion_only, bool release) {
             cakes_refresh();
             return true;
         }
-        // Touch-friendly arrows: press shows animation 2 and holds; release on the same
-        // button runs the slide (and always plays the arrow SFX, even if the belt is stuck).
-        if (release) {
-            if (cakes_press_name == "SlideLeftButton" || cakes_press_name == "SlideRightButton") {
-                const bool still_on =
-                    hit != nullptr && hit->name == cakes_press_name;
-                const std::string which = cakes_press_name;
-                cakes_press_name.clear();
-                if (still_on) {
-                    if (which == "SlideLeftButton") cakes_slide_left();
-                    else cakes_slide_right();
-                }
-                cakes_refresh();
-            }
-            return true;
-        }
         if (hit == nullptr) return true;
         if (hit->name == "ReturnToMainMenu") {
             std::printf("cakes: ReturnToMainMenu -> main menu\n");
             game_to_menu();
             return true;
         }
-        if (hit->name == "SlideLeftButton" || hit->name == "SlideRightButton") {
-            cakes_press_name = hit->name;
+        if (hit->name == "SlideLeftButton") {
+            cakes_slide_left();
             cakes_refresh();
             return true;
         }
-
+        if (hit->name == "SlideRightButton") {
+            cakes_slide_right();
+            cakes_refresh();
+            return true;
+        }
         // A tool button.  Tool::UseTool takes the button's <Type> and applies it to the cake at
         // the tool's own station.
         const std::map<std::string, int>::const_iterator type = cakes_button_type.find(hit->name);
