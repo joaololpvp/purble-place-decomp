@@ -59,7 +59,7 @@ bool App::cakes_transport_node(const pple::SceneItem& item, int state) {
     // RedLight is drawn in the foreground pass so a rejection flash is never covered by
     // tools or the order TV.  Skip the static room copy (return true) to avoid a double.
     if (key == "RedLight") {
-        cakes_transport.nodes.push_back({item, key, cakes_transport.animations[anim], -1, state});
+        cakes_transport.nodes.push_back({item, key, cakes_transport.animations[anim], -1, 0});
         return true;
     }
     const bool foreground = key == "CakeBox" || key == "DroppingBox";
