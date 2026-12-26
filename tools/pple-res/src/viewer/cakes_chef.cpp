@@ -169,16 +169,19 @@ bool App::cakes_chef_advance() {
     const int frames = std::max(1, movie->frame_count);
     const float fps = pple::movie_frame_rate(*movie, movie->parts.front());
     cakes_chef_frame += fps / 30.0f;
-    if (cakes_chef_frame < static_cast<float>(frames))
+    // A fila tambem e lida com o Chef parado; vitoria e derrota nao esperam a fala acabar.
+    const bool pop_now = cakes_chef_pending > 0 && cakes_chef_state != 2 &&
+                         (cakes_chef_state == 1 || cakes_chef_pending >= 5);
+    if (!pop_now && cakes_chef_frame < static_cast<float>(frames))
         return static_cast<int>(cakes_chef_frame) != frame_before ||
                cakes_chef_state != state_before;
     // The movie ran out.
-    if (loops) {
+    if (!pop_now && loops) {
         cakes_chef_frame = 0.0f;
         return true;
     }
-    if (cakes_chef_state == 2 && cakes_chef_pending > 0) {
-        // The entrance finished: play the queued state and its tip.
+    if (cakes_chef_pending > 0) {
+        // Play the queued state and its tip.
         const int next = cakes_chef_pending;
         const std::string tip_id = cakes_chef_pending_tip;
         cakes_chef_pending = -1;
@@ -193,9 +196,11 @@ bool App::cakes_chef_advance() {
         return true;
     }
     // Everything else falls back to the idle loop.
+    // O balao de vitoria/derrota continua na tela: a animacao dura poucos segundos.
+    const bool keep_tip = cakes_chef_state >= 5;
     cakes_chef_state = 1;
     cakes_chef_frame = 0.0f;
-    if (tip.visible) hide_tip();
+    if (tip.visible && !keep_tip) hide_tip();
     return true;
 }
 
