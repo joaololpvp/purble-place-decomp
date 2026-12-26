@@ -442,6 +442,14 @@ CakeCompare CakeModel::compare(const Cake& a, const Cake& b) const {
         }
         if (x.station == 5 && x.orientation != y.orientation) return CakeCompare::WrongOrientation;
     }
+    // Decoracao como ultima camada: o bloco nao foi fechado dentro do laco, compara aqui.
+    if (in_deco && a.layers.size() == b.layers.size()) {
+        for (int k = 0; k < 4; ++k) {
+            if (a_deco[k] == b_deco[k]) continue;
+            if (a_deco[k] != -1 && b_deco[k] != -1) return CakeCompare::WrongDecorationKind;
+            return CakeCompare::Mismatch;
+        }
+    }
     if (b.layers.size() > a.layers.size()) return CakeCompare::TargetLonger;
     if (b.layers.size() < a.layers.size()) return CakeCompare::SourceLonger;
     return CakeCompare::Exact;
