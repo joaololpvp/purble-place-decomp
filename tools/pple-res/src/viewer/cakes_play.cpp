@@ -267,16 +267,32 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
-        // Error tips from COMFYCAKESTIPS.XML — message only, Chef does not walk in.
+        // COMFYCAKESTIPS.XML error tips — message only, Chef does not walk in.
+        // NeedWaxPaper is only for the pan station (forma): its text tells you to put pans
+        // on the white wax-paper squares. Other machines use IllegalMove* instead.
         const char* err = nullptr;
         if (!reachable) {
-            err = "NeedWaxPaper";
+            if (station == 1) {
+                err = "NeedWaxPaper";
+            } else if (station == 0) {
+                err = "IllegalMoveBatterOnEmpty";
+            } else if (station == 3) {
+                err = "IllegalMoveFillingOnPanOrEmpty";
+            } else if (station == 5) {
+                err = "IllegalMoveIcingOnPanOrEmpty";
+            } else if (station == 2) {
+                err = "IllegalMoveDecorationsOnPanOrEmpty";
+            } else if (station == 4) {
+                err = (index == 13) ? "IllegalMoveGlazeOnPanOrEmpty"
+                                   : "IllegalMoveSugarOnPanOrEmpty";
+            }
         } else {
             const pple::Cake* cake = &cakes_belt[static_cast<std::size_t>(slot)];
             const bool empty = cake->layers.empty();
             const int top = empty ? -1 : cake->layers.back().station;
             if (empty) {
-                if (station == 0) err = "IllegalMoveBatterOnEmpty";
+                if (station == 1) err = "NeedWaxPaper";
+                else if (station == 0) err = "IllegalMoveBatterOnEmpty";
                 else if (station == 3) err = "IllegalMoveFillingOnPanOrEmpty";
                 else if (station == 5) err = "IllegalMoveIcingOnPanOrEmpty";
                 else if (station == 2) err = "IllegalMoveDecorationsOnPanOrEmpty";
@@ -284,7 +300,7 @@ void App::cakes_use_tool(int station, int index) {
                                                           : "IllegalMoveSugarOnPanOrEmpty";
             } else if (station == 0 && top == 0) {
                 err = "IllegalMoveBatterOnBatter";
-            } else if (station == 3 && (top == 1 || top < 0)) {
+            } else if (station == 3 && top == 1) {
                 err = "IllegalMoveFillingOnPanOrEmpty";
             } else if (station == 5 && top == 1) {
                 err = "IllegalMoveIcingOnPanOrEmpty";
@@ -293,11 +309,14 @@ void App::cakes_use_tool(int station, int index) {
             } else if (station == 2 && top == 2) {
                 err = "IllegalMoveDecorationOnDecoration";
             } else if (station == 4 && index == 13) {
-                bool has_icing = false;
-                for (const auto& layer : cake->layers)
-                    if (layer.station == 5) { has_icing = true; break; }
-                err = has_icing ? nullptr : "IllegalMoveGlazeNoIcing";
-                if (top == 1) err = "IllegalMoveGlazeOnPanOrEmpty";
+                if (top == 1) {
+                    err = "IllegalMoveGlazeOnPanOrEmpty";
+                } else {
+                    bool has_icing = false;
+                    for (const auto& layer : cake->layers)
+                        if (layer.station == 5) { has_icing = true; break; }
+                    if (!has_icing) err = "IllegalMoveGlazeNoIcing";
+                }
             } else if (station == 4 && index == 14 && top == 1) {
                 err = "IllegalMoveSugarOnPanOrEmpty";
             }
@@ -512,6 +531,8 @@ void App::cakes_judge() {
     } else {
         ++cakes_missed;
         cakes_score += v.wrong_cake_points;
+        // COMFYCAKESTIPS Contextual*: without turn/orientation data, use the generic mismatch tip.
+        show_tip("ContextualCakeWrong", 400.0f, 120.0f);
         std::printf("cakes: cake judged wrong (%d), %+d point(s)\n", cakes_missed,
                     v.wrong_cake_points);
     }
