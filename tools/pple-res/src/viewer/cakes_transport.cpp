@@ -287,20 +287,11 @@ void App::cakes_transport_draw(bool foreground) {
                 }
             }
         } else if (node.key == "ConveyorPlatform") {
-            // Star platform above the trash.  The authored anim can include blank/transparent
-            // cells; never let alpha drop or hold a blank last frame (that made it "vanish"
-            // while the gift shipped).  Animate only while the clip runs, then rest on frame 0.
-            if (dispatch && cakes_transport.correct && node.animation.total > 0.0f &&
-                shipping < node.animation.total) {
-                const auto value = pple::animation_value(node.animation, shipping);
-                const int f = static_cast<int>(std::lround(value.frame));
-                // Keep the plate visible even if a keyframe is blank.
-                frame = f > 0 ? f : 0;
-                item.alpha = 255;
-            } else {
-                frame = 0;
-                item.alpha = 255;
-            }
+            // Always draw the idle star platform.  ConveyorPlatformAnim includes blank /
+            // transparent cells; driving CurrentFrame during a correct ship made the plate
+            // vanish until shipping ended.  Gift / DroppingBox animations still play on top.
+            frame = 0;
+            item.alpha = 255;
         } else if (node.key == "RightBelt") {
             // OnAnimationComplete(BoxDrop), 0x10005F2E0, resumes the shipping belt.
             if (dispatch && cakes_transport.correct && shipping >= wrap &&
