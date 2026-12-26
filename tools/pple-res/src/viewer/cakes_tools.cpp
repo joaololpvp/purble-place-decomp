@@ -420,12 +420,12 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
             const std::size_t pan_index = cakes_tool_playing.back().index;
             cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
             cakes_tool_playing.back().finish = trigger + return_drop;
-            const float new_pan_start = trigger + return_drop * 0.72f;
+            const float new_pan_start = trigger + return_drop;  // a nova so desce depois que a antiga entrou na maquina
             cakes_tool_total = std::max(cakes_tool_total, cakes_tool_playing.back().finish);
 
             play(falling, new_pan_start, static_cast<int>(pan_index));
             if (!cakes_tool_playing.empty()) {
-                cakes_tool_playing.back().finish = new_pan_start + drop.seconds;
+                cakes_tool_playing.back().finish += drop.seconds;  // mantem o amassado apos a queda
                 cakes_tool_total = std::max(cakes_tool_total, cakes_tool_playing.back().finish);
             }
         } else {
