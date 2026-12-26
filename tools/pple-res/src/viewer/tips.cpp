@@ -442,7 +442,11 @@ void App::show_tip_def(const TipDef* def, const std::string& id, float x, float 
     // bubbles go away.  It is applied only to a tip that has no timeout: one that expires by
     // itself must not also swallow the player's next card click.
     tip.captures = def->capture_click && def->no_timeout;
+    // COMFYCAKESTIPS Error tips often omit <Duration> and <NoTimeout>.  duration 0 would either
+    // vanish on the first tick or stick forever if nothing ticks the timer.  Default ~4s so
+    // illegal-move bubbles dismiss themselves (click-to-close still works via the X button).
     tip.seconds_left = def->duration;
+    if (!def->no_timeout && tip.seconds_left <= 0.0f) tip.seconds_left = 4.0f;
     rebuild_overlay();
     std::printf("  tip %s: \"%s\" at %.0f,%.0f %.0fx%.0f (%s body %.0fx%.0f of %zu chars)%s\n",
                 id.c_str(), def->title.c_str(), static_cast<double>(px), static_cast<double>(py),
