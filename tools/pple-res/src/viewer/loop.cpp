@@ -314,6 +314,16 @@ bool App::frame_step() {
             const bool clock_moved = cakes_clock_advance(dt);
             cakes_tools_advance(dt);
             const bool transport_moved = cakes_transport_advance(dt);
+            // Tip timer lives in Professor::Update for Pairs; Comfy Cakes must tick it too so
+            // Error tips (IllegalMove*, NeedWaxPaper, ContextualCakeWrong) actually expire.
+            bool tip_moved = false;
+            if (tip.visible && !tip.wait_click) {
+                tip.seconds_left -= dt;
+                if (tip.seconds_left <= 0.0f) {
+                    hide_tip();
+                    tip_moved = true;
+                }
+            }
             cakes_tick = 0.0f;
             // Belt-arrow press art expires: rebuild so the button returns to hover/idle.
             bool press_cleared = false;
@@ -323,7 +333,8 @@ bool App::frame_step() {
                 press_cleared = true;
             }
             if (press_cleared) cakes_refresh();
-            else if (chef_moved || tools_moved || transport_moved || clock_moved) cakes_redraw();
+            else if (chef_moved || tools_moved || transport_moved || clock_moved || tip_moved)
+                cakes_redraw();
         }
         if (screen == Screen::Shop) shop_advance();
         // Purble Pairs runs on the engine's fixed 30 Hz step.
