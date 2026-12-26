@@ -416,7 +416,7 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
             // New shape begins ~72% through the return (was 65% / faster velocities).
             play(falling, trigger, -1, true);
             const float return_drop =
-                pple::animation_drop(end_y, -220.0f, 0, -4.2f, -1.0f, false, true).seconds;
+                pple::animation_drop(end_y, -220.0f, 0, -5.5f, -1.4f, false, true).seconds;
             const std::size_t pan_index = cakes_tool_playing.back().index;
             cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
             cakes_tool_playing.back().finish = trigger + return_drop;
@@ -530,12 +530,16 @@ void App::cakes_tools_draw() {
         }
         std::vector<CakeToolPlaying> parts;
         for (const CakeToolPart& part : tool->parts) {
-            const CakeToolPlaying* playing = nullptr;
+            // Na troca de forma a mesma peca toca duas vezes (antiga e nova): desenha as duas.
+            bool playing = false;
             if (active) for (const auto& candidate : cakes_tool_playing)
                 if (candidate.part == &part && cakes_tool_time >= candidate.start &&
-                    cakes_tool_time < candidate.finish) playing = &candidate;
-            if (playing) parts.push_back(*playing);
-            else if (part.visible_at_rest) {
+                    cakes_tool_time < candidate.finish) {
+                    parts.push_back(candidate);
+                    playing = true;
+                }
+            if (playing) continue;
+            if (part.visible_at_rest) {
                 if (active && tool->station == 4 && part.element == "ActionSprite" &&
                     std::any_of(cakes_tool_playing.begin(), cakes_tool_playing.end(),
                         [&](const auto& p) { return p.part == &part && cakes_tool_time < p.start; })) continue;
