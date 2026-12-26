@@ -169,6 +169,8 @@ void App::cakes_new_game(int difficulty) {
     // NewGame (0x10005B564) arms a one-second timer and CCTipManager::ChooseStartGameTip picks
     // the opening bubble; the Chef himself walks in with it.
     cakes_load_chef();
+    // CCTipManager::ChooseStartGameTip: one opening bubble only.
+    // Beginner = first-time pan lesson; Intermediate/Advanced = multi-cake briefing.
     cakes_chef_show(0, "");
     if (difficulty == 0) cakes_chef_show(4, "GameStartFirstA");
     else cakes_chef_show(4, "GameStartFirstB");
@@ -179,9 +181,6 @@ void App::cakes_new_game(int difficulty) {
                                 : (difficulty == 1 ? "Intermediate" : "Expert"),
                 v.min_layers, v.max_toppings, v.cakes_needed, v.missed_cakes_allowed,
                 v.time_attack_allowed ? "on" : "off");
-    // ComfyCakesGame::NewGame's NewGame(false) branch queues the "Start Here" tip behind the
-    // opening bubble, which is what first teaches the player to lay down a pan.
-    if (difficulty == 0) cakes_chef_show(4, "GameStartFirstA");
     std::printf("cakes: target cake, %zu layer(s), first cake at belt slot %d\n",
                 cakes_target.layers.size(), cakes_current_slot);
     for (const pple::CakeLayer& layer : cakes_target.layers)
@@ -264,6 +263,8 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
+        // No cake under this machine: original raises NeedWaxPaper via CCTipManager.
+        if (!reachable) cakes_chef_show(4, "NeedWaxPaper");
         std::printf(
             "cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)\n", station,
             cakes_station_name(station), index,
@@ -312,9 +313,11 @@ void App::cakes_tool_complete() {
             std::printf("cakes: the cake can no longer match the order\n");
         }
     } else if (cmp == pple::CakeCompare::Exact && !cakes_matched_seen) {
+        // One-shot tutorial: first time in this round a belt cake becomes Exact.
+        // Not on every delivery; never on Expert (difficulty 2).
         cakes_matched_seen = true;
         if (cakes_difficulty != 2) cakes_chef_show(4, "CakeMatchedOrder");
-        std::printf("cakes: the cake matches the order\n");
+        std::printf("cakes: the cake matches the order (first match tip)\n");
     }
     std::printf("cakes: station %d (%s) finished\n", station, cakes_station_name(station));
     cakes_refresh();
@@ -516,7 +519,12 @@ void App::cakes_judge() {
         cakes_compute_score();
         // ComfyCakesGame::OnEnterState(2), the win: a random GameWin* bubble and state 2 of the
         // Chef's own machine.
-        cakes_chef_show(5, "GameWinNextA1");
+        // OnEnterState(2) picks one of eight GameWinNextA* tips at random.
+        static const char* kWinTips[] = {
+            "GameWinNextA1", "GameWinNextA2", "GameWinNextA3", "GameWinNextA4",
+            "GameWinNextA5", "GameWinNextA6", "GameWinNextA7", "GameWinNextA8",
+        };
+        cakes_chef_show(5, kWinTips[static_cast<unsigned>(std::rand()) % 8u]);
         std::printf("cakes: WON after %d cake(s), final score %d\n", cakes_correct, cakes_final);
     } else if (cakes_difficulty != 0 && cakes_missed >= v.missed_cakes_allowed) {
         cakes_over = true;
