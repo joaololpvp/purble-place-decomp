@@ -23,7 +23,6 @@ void App::cakes_add_paper() {
         cakes_compute_score();
         cakes_chef_show(6, "GameLoseLineClog");
         hide_tip();
-        cakes_chef_pending_tip.clear();
         build_result_panel(false);
         std::printf("cakes: LOST, conveyor line clogged, final score %d\n", cakes_final);
     }
