@@ -171,11 +171,19 @@ bool App::cakes_chef_advance() {
     cakes_chef_frame += fps / 30.0f;
     // A fila tambem e lida com o Chef parado; vitoria e derrota nao esperam a fala acabar.
     const bool pop_now = cakes_chef_pending > 0 && cakes_chef_state != 2 &&
+                         cakes_chef_state != 3 &&
                          (cakes_chef_state == 1 || cakes_chef_pending >= 5);
     if (!pop_now && cakes_chef_frame < static_cast<float>(frames))
         return static_cast<int>(cakes_chef_frame) != frame_before ||
                cakes_chef_state != state_before;
     // The movie ran out.
+    // Depois de sair ele fica escondido; se ha um pedido na fila, entra de novo.
+    if (cakes_chef_state == 3) {
+        cakes_chef_state = 0;
+        cakes_chef_frame = -1.0f;
+        if (cakes_chef_pending > 0) cakes_chef_enter();
+        return true;
+    }
     if (!pop_now && loops) {
         cakes_chef_frame = 0.0f;
         return true;
@@ -193,6 +201,14 @@ bool App::cakes_chef_advance() {
         if (next == 3) play_cake_sfx("CC_CHEFEXIT");
         std::printf("cakes chef: state %d (%s)\n", next, tip_id.c_str());
         if (!tip_id.empty()) show_tip(tip_id, kChefTipX, kChefTipY);
+        return true;
+    }
+    // Terminou de falar: vai embora.
+    if (cakes_chef_state == 4 && cakes_chef_movie("Leave") != nullptr) {
+        cakes_chef_state = 3;
+        cakes_chef_frame = 0.0f;
+        if (tip.visible) hide_tip();
+        play_cake_sfx("CC_CHEFEXIT");
         return true;
     }
     // Everything else falls back to the idle loop.
