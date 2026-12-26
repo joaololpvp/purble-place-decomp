@@ -516,7 +516,7 @@ void App::cakes_judge() {
         cakes_compute_score();
         // ComfyCakesGame::OnEnterState(2), the win: a random GameWin* bubble and state 2 of the
         // Chef's own machine.
-        cakes_chef_show(4, "GameWinNextA1");
+        cakes_chef_show(5, "GameWinNextA1");
         std::printf("cakes: WON after %d cake(s), final score %d\n", cakes_correct, cakes_final);
     } else if (cakes_difficulty != 0 && cakes_missed >= v.missed_cakes_allowed) {
         cakes_over = true;
@@ -530,7 +530,6 @@ void App::cakes_judge() {
     }
     if (cakes_over) {
         hide_tip();
-        cakes_chef_pending_tip.clear();
         build_result_panel(cakes_won);
     }
 }
