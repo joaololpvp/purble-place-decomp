@@ -416,7 +416,7 @@ void App::cakes_tools_start(int station, int type, int shape, int slot) {
             // New shape begins ~72% through the return (was 65% / faster velocities).
             play(falling, trigger, -1, true);
             const float return_drop =
-                pple::animation_drop(end_y, -220.0f, 0, -5.5f, -1.4f, false, true).seconds;
+                pple::animation_drop(end_y, -220.0f, 0, -3.0f, -0.6f, false, true).seconds;
             const std::size_t pan_index = cakes_tool_playing.back().index;
             cakes_tool_playing.back().sprite_state = cakes_tool_before.shape;
             cakes_tool_playing.back().finish = trigger + return_drop;
@@ -555,7 +555,7 @@ void App::cakes_tools_draw() {
             if (tool->station == 1 && part.element == "FallingSprite") {
                 const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
                 const auto drop = pan_returning
-                    ? pple::animation_drop(end_y, -220.0f, local_time, -5.5f, -1.4f, false, true)
+                    ? pple::animation_drop(end_y, -220.0f, local_time, -3.0f, -0.6f, false, true)
                     : pple::animation_drop(-220.0f, end_y, local_time, 4, 1, true);
                 local_time = std::max(0.0f, local_time - drop.seconds);
             }
@@ -614,12 +614,12 @@ void App::cakes_tools_draw() {
                 const float end_y = cakes_cake_top_y(cakes_tool_before, 0) - 65;
                 // Drop grows the pan; return shrinks it the same way in reverse.
                 const auto drop = pan && pan_returning
-                    ? pple::animation_drop(end_y, -220.0f, elapsed, -5.5f, -1.4f, false, true)
+                    ? pple::animation_drop(end_y, -220.0f, elapsed, -3.0f, -0.6f, false, true)
                     : pple::animation_drop(pan ? -220.0f : -170.0f, end_y, elapsed,
                                            pan ? 4.0f : 1.0f, pan ? 1.0f : 0.4f, pan);
                 base_y = ay + drop.y;
                 scale = drop.scale;
-                if (pan) v.alpha *= scale;  // fade both on the way down and on the way back
+                if (pan && !pan_returning) v.alpha *= scale;  // a forma antiga sobe sem sumir
             } else if (active && tool->station == 0 && part.element == "FallingSprite") {
                 if (v.frame >= 2) base_y += cakes_cake_top_y(cakes_tool_before, cakes_tool_replacing ? 1 : 0);
             } else if (active && tool->station == 5 &&
