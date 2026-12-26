@@ -609,6 +609,9 @@ private:
     int cakes_correct = 0, cakes_missed = 0, cakes_moves = 0, cakes_slides = 0;
     int cakes_score = 0, cakes_bonus = 0, cakes_final = 0;
     bool cakes_over = false, cakes_won = false, cakes_matched_seen = false;
+    // Tip family First* vs Next* from COMFYCAKESTIPS.XML (session lifetime).
+    bool cakes_ever_started = false;
+    bool cakes_ever_won = false;
     // The Purble Chef: 0 hidden, 1 idle, 2 entering, 3 leaving, 4 talking, 5 win, 6 lose.
     int cakes_chef_state = 0;
     int cakes_chef_pending = -1;
