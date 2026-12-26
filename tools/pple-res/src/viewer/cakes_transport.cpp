@@ -287,10 +287,15 @@ void App::cakes_transport_draw(bool foreground) {
                 }
             }
         } else if (node.key == "ConveyorPlatform") {
-            // This is the dispatch platform, not a main-belt roller. Belt slides and
-            // replacement chute motion must not start/reset its frames on every update.
-            if (dispatch && cakes_transport.correct && shipping < node.animation.total)
-                frame = static_cast<int>(pple::animation_value(node.animation, shipping).frame);
+            // Hold the last frame for the rest of a correct ship so the star platform does not
+            // vanish while the gift box animation plays.
+            if (dispatch && cakes_transport.correct) {
+                const float t = node.animation.total > 0
+                    ? std::min(shipping, node.animation.total)
+                    : shipping;
+                frame = static_cast<int>(std::lround(
+                    pple::animation_value(node.animation, t).frame));
+            }
         } else if (node.key == "RightBelt") {
             // OnAnimationComplete(BoxDrop), 0x10005F2E0, resumes the shipping belt.
             if (dispatch && cakes_transport.correct && shipping >= wrap &&
@@ -319,7 +324,7 @@ void App::cakes_next_target() {
                 [](const auto& a, const auto& b) { return a.station == b.station && a.index == b.index && a.shape == b.shape; });
         if (!same_visible_order) break;
     }
-    cakes_matched_seen = false;
+    // CakeMatchedOrder is once per round — do not clear on a new TV order.
     play_cake_sfx("CC_CAKEONTV");
     std::printf("cakes: next target cake, %zu layer(s)\n", cakes_target.layers.size());
     for (const auto& layer : cakes_target.layers)
