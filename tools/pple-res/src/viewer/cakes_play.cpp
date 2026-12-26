@@ -169,11 +169,15 @@ void App::cakes_new_game(int difficulty) {
     // NewGame (0x10005B564) arms a one-second timer and CCTipManager::ChooseStartGameTip picks
     // the opening bubble; the Chef himself walks in with it.
     cakes_load_chef();
-    // CCTipManager::ChooseStartGameTip: one opening bubble only.
-    // Beginner = first-time pan lesson; Intermediate/Advanced = multi-cake briefing.
+    // COMFYCAKESTIPS.XML: GameStartFirst* on the first round of the session, GameStartNext*
+    // when returning.  A = Beginner wording, B = Intermediate/Advanced batch wording.
     cakes_chef_show(0, "");
-    if (difficulty == 0) cakes_chef_show(4, "GameStartFirstA");
-    else cakes_chef_show(4, "GameStartFirstB");
+    if (difficulty == 0) {
+        cakes_chef_show(4, cakes_ever_started ? "GameStartNextA" : "GameStartFirstA");
+    } else {
+        cakes_chef_show(4, cakes_ever_started ? "GameStartNextB" : "GameStartFirstB");
+    }
+    cakes_ever_started = true;
     const pple::CakeVars& v = cakes_model.vars(difficulty);
     std::printf("cakes: new %s game - %d layer(s), %d topping(s), %d cake(s) needed, %d missed "
                 "allowed, time attack %s\n",
@@ -263,8 +267,42 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
-        // No cake under this machine: original raises NeedWaxPaper via CCTipManager.
-        if (!reachable) cakes_chef_show(4, "NeedWaxPaper");
+        // Error tips from COMFYCAKESTIPS.XML — message only, Chef does not walk in.
+        const char* err = nullptr;
+        if (!reachable) {
+            err = "NeedWaxPaper";
+        } else {
+            const pple::Cake* cake = &cakes_belt[static_cast<std::size_t>(slot)];
+            const bool empty = cake->layers.empty();
+            const int top = empty ? -1 : cake->layers.back().station;
+            if (empty) {
+                if (station == 0) err = "IllegalMoveBatterOnEmpty";
+                else if (station == 3) err = "IllegalMoveFillingOnPanOrEmpty";
+                else if (station == 5) err = "IllegalMoveIcingOnPanOrEmpty";
+                else if (station == 2) err = "IllegalMoveDecorationsOnPanOrEmpty";
+                else if (station == 4) err = (index == 13) ? "IllegalMoveGlazeOnPanOrEmpty"
+                                                          : "IllegalMoveSugarOnPanOrEmpty";
+            } else if (station == 0 && top == 0) {
+                err = "IllegalMoveBatterOnBatter";
+            } else if (station == 3 && (top == 1 || top < 0)) {
+                err = "IllegalMoveFillingOnPanOrEmpty";
+            } else if (station == 5 && top == 1) {
+                err = "IllegalMoveIcingOnPanOrEmpty";
+            } else if (station == 2 && top == 1) {
+                err = "IllegalMoveDecorationsOnPanOrEmpty";
+            } else if (station == 2 && top == 2) {
+                err = "IllegalMoveDecorationOnDecoration";
+            } else if (station == 4 && index == 13) {
+                bool has_icing = false;
+                for (const auto& layer : cake->layers)
+                    if (layer.station == 5) { has_icing = true; break; }
+                err = has_icing ? nullptr : "IllegalMoveGlazeNoIcing";
+                if (top == 1) err = "IllegalMoveGlazeOnPanOrEmpty";
+            } else if (station == 4 && index == 14 && top == 1) {
+                err = "IllegalMoveSugarOnPanOrEmpty";
+            }
+        }
+        if (err != nullptr) show_tip(err, 400.0f, 120.0f);
         std::printf(
             "cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)\n", station,
             cakes_station_name(station), index,
@@ -315,6 +353,7 @@ void App::cakes_tool_complete() {
     } else if (cmp == pple::CakeCompare::Exact && !cakes_matched_seen) {
         // One-shot tutorial: first time in this round a belt cake becomes Exact.
         // Not on every delivery; never on Expert (difficulty 2).
+        // Once per ROUND (COMFYCAKESTIPS CakeMatchedOrder). next_target must not clear this.
         cakes_matched_seen = true;
         if (cakes_difficulty != 2) cakes_chef_show(4, "CakeMatchedOrder");
         std::printf("cakes: the cake matches the order (first match tip)\n");
@@ -519,12 +558,22 @@ void App::cakes_judge() {
         cakes_compute_score();
         // ComfyCakesGame::OnEnterState(2), the win: a random GameWin* bubble and state 2 of the
         // Chef's own machine.
-        // OnEnterState(2) picks one of eight GameWinNextA* tips at random.
-        static const char* kWinTips[] = {
-            "GameWinNextA1", "GameWinNextA2", "GameWinNextA3", "GameWinNextA4",
-            "GameWinNextA5", "GameWinNextA6", "GameWinNextA7", "GameWinNextA8",
-        };
-        cakes_chef_show(5, kWinTips[static_cast<unsigned>(std::rand()) % 8u]);
+        // COMFYCAKESTIPS.XML win family:
+        //   FirstA/B  = first win of the session
+        //   NextA1-3  = later wins on Beginner-style wording
+        //   NextB1-3  = later wins on Intermediate/Advanced batch wording
+        const char* win_tip = nullptr;
+        if (!cakes_ever_won) {
+            win_tip = (cakes_difficulty == 0) ? "GameWinFirstA" : "GameWinFirstB";
+        } else if (cakes_difficulty == 0) {
+            static const char* kWinA[] = {"GameWinNextA1", "GameWinNextA2", "GameWinNextA3"};
+            win_tip = kWinA[static_cast<unsigned>(std::rand()) % 3u];
+        } else {
+            static const char* kWinB[] = {"GameWinNextB1", "GameWinNextB2", "GameWinNextB3"};
+            win_tip = kWinB[static_cast<unsigned>(std::rand()) % 3u];
+        }
+        cakes_ever_won = true;
+        cakes_chef_show(5, win_tip);
         std::printf("cakes: WON after %d cake(s), final score %d\n", cakes_correct, cakes_final);
     } else if (cakes_difficulty != 0 && cakes_missed >= v.missed_cakes_allowed) {
         cakes_over = true;
