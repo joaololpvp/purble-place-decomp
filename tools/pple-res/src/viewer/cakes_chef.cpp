@@ -200,14 +200,17 @@ bool App::cakes_chef_advance() {
         // not talking/winning/losing. The TV ding belongs to a new order.
         if (next == 3) play_cake_sfx("CC_CHEFEXIT");
         std::printf("cakes chef: state %d (%s)\n", next, tip_id.c_str());
-        if (!tip_id.empty()) show_tip(tip_id, kChefTipX, kChefTipY);
+        if (!tip_id.empty()) {
+            show_tip(tip_id, kChefTipX, kChefTipY);
+            cakes_error_tip = false;
+        }
         return true;
     }
     // Terminou de falar: vai embora.
     if (cakes_chef_state == 4 && cakes_chef_movie("Leave") != nullptr) {
         cakes_chef_state = 3;
         cakes_chef_frame = 0.0f;
-        if (tip.visible) hide_tip();
+        if (tip.visible && !cakes_error_tip) hide_tip();
         play_cake_sfx("CC_CHEFEXIT");
         return true;
     }
@@ -216,7 +219,7 @@ bool App::cakes_chef_advance() {
     const bool keep_tip = cakes_chef_state >= 5;
     cakes_chef_state = 1;
     cakes_chef_frame = 0.0f;
-    if (tip.visible && !keep_tip) hide_tip();
+    if (tip.visible && !keep_tip && !cakes_error_tip) hide_tip();
     return true;
 }
 
