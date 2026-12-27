@@ -118,7 +118,7 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
         if (screen == Screen::ComfyCakes) {
             if (action == "PlayAgain") {
                 std::printf("cakes: New Game -> a new round\n");
-                start_cakes(cakes_difficulty);
+                start_cakes(next_difficulty >= 0 ? next_difficulty : cakes_difficulty);
             } else if (action == "ChangeDifficulty") {
                 std::printf("cakes: Change Difficulty -> the chooser\n");
                 game_to_menu();
