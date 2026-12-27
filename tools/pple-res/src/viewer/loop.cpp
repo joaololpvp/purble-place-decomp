@@ -28,6 +28,8 @@ void App::set_sheet_dpi(SheetDpi want) {
     pairs_scene_layer.clear();
     pairs_scene_draws = 0;
     free_direct(picker_draws);
+    free_direct(options_draws);
+    options_key.clear();
     clear_sheet_textures();
     tip_styles.clear();
     tip_styles_loaded = false;
@@ -311,7 +313,7 @@ bool App::frame_step() {
             const bool chef_moved = cakes_chef_advance();
             const bool tools_moved = cakes_tool_busy || cakes_tool_shake >= 0.0f;
             const float dt = std::clamp(cakes_tick, 0.0f, 0.25f);
-            const bool clock_moved = cakes_clock_advance(dt);
+            const bool clock_moved = !options_open && cakes_clock_advance(dt);  // pausa no menu
             cakes_tools_advance(dt);
             const bool transport_moved = cakes_transport_advance(dt);
             // Tip timer lives in Professor::Update for Pairs; Comfy Cakes must tick it too so
@@ -325,6 +327,7 @@ bool App::frame_step() {
                 }
             }
             cakes_tick = 0.0f;
+            cakes_autosave();
             // Belt-arrow press art expires: rebuild so the button returns to hover/idle.
             bool press_cleared = false;
             if (!cakes_press_name.empty() && SDL_GetTicks() >= cakes_press_until) {
@@ -490,7 +493,7 @@ bool App::frame_step() {
         // 1.425x -- because the scale itself moves when a rebuild changes the HUD strip or the
         // design bounds, and flapping there would rebuild the screen on every frame.  A tip or
         // the end-of-round panel borrows sheet textures, so the switch waits until neither is up.
-        if (overlay_draws.empty() && tip.draws.empty() && result_draws.empty()) {
+        if (overlay_draws.empty() && tip.draws.empty() && result_draws.empty() && !options_open) {
             const float up = hidpi_scale;
             const float down = hidpi_scale * 0.95f;
             const SheetDpi want =
@@ -621,6 +624,8 @@ bool App::frame_step() {
             draw_all(base_draws, clouds_here);
             // The tip bubble and the end-of-round panel sit over the live board.
             for (const DrawItem& d : overlay_draws) draw_item(d);
+            options_update();
+            for (const DrawItem& d : options_draws) draw_item(d);
         }
         if (base_draws.empty() && overlay_draws.empty() && texture != nullptr) {
             const SDL_FRect fitted =                fit_rect_within(out_w, out_h - hud_strip, static_cast<int>(src_rect.w),                                static_cast<int>(src_rect.h), integer_scale);
