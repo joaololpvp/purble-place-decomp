@@ -186,6 +186,7 @@ bool App::options_click(float sx, float sy, bool motion_only) {
         options_open = false;
     } else if (id == "new") {
         options_open = options_confirm = false;
+        cake_record(false, 0);  // abandonar conta como derrota, como o aviso diz
         start_cakes(opt_difficulty);
     } else if (id == "finish") {
         options_open = options_confirm = false;
@@ -322,4 +323,107 @@ bool App::cakes_resume() {
     cakes_transport.positions = positions;
     cakes_refresh();
     return true;
+}
+
+// Uma linha por dificuldade: jogadas, vitorias, bolos errados, recorde e data do recorde.
+void App::cake_record(bool won, int score) {
+    CakeStats all[3];
+    std::size_t size = 0;
+    if (void* data = SDL_LoadFile(options_path("estatisticas.txt").c_str(), &size)) {
+        std::istringstream in(std::string(static_cast<char*>(data), size));
+        SDL_free(data);
+        for (CakeStats& s : all) in >> s.played >> s.won >> s.wrong >> s.high >> s.date;
+    }
+    CakeStats& s = all[std::clamp(cakes_difficulty, 0, 2)];
+    ++s.played;
+    if (won) ++s.won;
+    s.wrong += cakes_missed;
+    if (won && score > s.high) {
+        s.high = score;
+        SDL_Time now = 0;
+        SDL_DateTime date{};
+        if (SDL_GetCurrentTime(&now) && SDL_TimeToDateTime(now, &date, true))
+            s.date = std::to_string(date.day) + "/" + std::to_string(date.month) + "/" +
+                     std::to_string(date.year);
+    }
+    cake_stats = s;
+    std::ostringstream out;
+    for (const CakeStats& each : all)
+        out << each.played << ' ' << each.won << ' ' << each.wrong << ' ' << each.high << ' '
+            << each.date << '\n';
+    const std::string text = out.str();
+    SDL_SaveFile(options_path("estatisticas.txt").c_str(), text.data(), text.size());
+}
+
+void App::draw_cake_result() {
+    const bool won = result_won;
+    const int dialog = won ? 115 : 113;
+    append_panel(result_draws, 200.0f, 16.0f, 400.0f, 464.0f);
+    const auto put = [&](const std::string& text, float x, float y, float size, bool strong) {
+        append_text(result_draws, green_style().body_face, size,
+                    strong ? green_style().title_colour : 0x00303030u, text, x, y, 0.0f);
+    };
+    const auto width = [&](const std::string& text, float size) {
+        int w = 0, h = 0;
+        measure_text(green_style().body_face, size, text, 0.0f, w, h);
+        return static_cast<float>(w);
+    };
+    const auto centre = [&](const std::string& text, float y, float size) {
+        put(text, 400.0f - width(text, size) * 0.5f, y, size, true);
+    };
+    // O texto do dialogo traz um valor de exemplo depois dos dois-pontos.
+    const auto label = [&](std::uint32_t id, const char* english) {
+        const std::string s = dialog_text(dialog, id, english);
+        const std::size_t colon = s.find(':');
+        return colon == std::string::npos ? s : s.substr(0, colon + 1);
+    };
+    const auto row = [&](std::uint32_t id, const char* english, int value, float y) {
+        put(label(id, english), 232.0f, y, 10.0f, false);
+        const std::string v = std::to_string(value);
+        put(v, 568.0f - width(v, 10.0f), y, 10.0f, false);
+    };
+    centre(dialog_text(dialog, 0, won ? "Game Won" : "Game Lost"), 28.0f, 11.0f);
+    centre(won ? dialog_text(115, 1132, "Congratulations, you won the game! ")
+               : dialog_text(113, 100003, "Sorry, you lost this game. Better luck next time! "),
+           56.0f, 12.0f);
+    const int average = cake_stats.played > 0 ? cake_stats.wrong / cake_stats.played : 0;
+    const int percent = cake_stats.played > 0 ? cake_stats.won * 100 / cake_stats.played : 0;
+    float y = 120.0f;
+    if (won) {
+        // Criterio proprio (o original nao esta nos arquivos): pelo bonus de eficiencia.
+        const auto& bands = cakes_model.vars(cakes_difficulty).moves_percent;
+        int rank = 1;
+        if (cakes_bonus >= bands[0]) rank = 5;
+        else if (cakes_bonus >= bands[1]) rank = 4;
+        else if (cakes_bonus >= bands[2]) rank = 3;
+        else if (cakes_bonus >= bands[4]) rank = 2;
+        static const int ids[] = {170, 187, 188, 189, 190};
+        static const char* names[] = {"Rank: Kitchen Trainee", "Rank: Apprentice Baker", "Rank: Baker",
+                                      "Rank: Baker Supreme", "Rank: Master Chef"};
+        const std::string text = mui_text(ids[rank - 1]);
+        centre(text.empty() ? names[rank - 1] : text, 96.0f, 13.0f);
+        const auto& vars = cakes_model.vars(cakes_difficulty);
+        append_panel(result_draws, 216.0f, 134.0f, 368.0f, 160.0f);
+        put(dialog_text(115, 1055, "Game Score"), 232.0f, 142.0f, 10.0f, true);
+        row(1093, "Correct Cakes Made:", cakes_correct, 164.0f);
+        row(1094, "Correct Cakes Score:", cakes_correct * vars.right_cake_points, 182.0f);
+        row(1095, "Incorrect Cakes Made:", cakes_missed, 200.0f);
+        row(1096, "Incorrect Cakes Penalty:", cakes_missed * vars.wrong_cake_points, 218.0f);
+        row(1083, "Efficiency Bonus:", cakes_bonus, 236.0f);
+        put(label(1098, "Final Score:") + " " + std::to_string(cakes_final), 232.0f, 262.0f, 13.0f, true);
+        y = 308.0f;
+    }
+    const std::string high = std::to_string(cake_stats.high);
+    put(label(won ? 1089 : 1082, "High Score:") + " " + high, 224.0f, y, 10.0f, false);
+    put(label(won ? 1090 : 1083, "Average number of incorrect cakes:") + " " + std::to_string(average),
+        224.0f, y + 20.0f, 10.0f, false);
+    put(label(won ? 1088 : 1081, "Games played:") + " " + std::to_string(cake_stats.played), 224.0f,
+        y + 40.0f, 10.0f, false);
+    put(label(won ? 1091 : 1084, "Win percentage:") + " " + std::to_string(percent) + "%", 224.0f,
+        y + 60.0f, 10.0f, false);
+    put(label(won ? 1092 : 1085, "Date:") + " " + cake_stats.date, 448.0f, y, 10.0f, false);
+    put(label(won ? 1126 : 1129, "Games won:") + " " + std::to_string(cake_stats.won), 448.0f,
+        y + 40.0f, 10.0f, false);
+    for (const UiButton& button : result_buttons) append_button(result_draws, button, 11.0f);
+    rebuild_overlay();
 }
