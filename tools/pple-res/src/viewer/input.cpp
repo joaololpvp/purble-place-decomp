@@ -124,6 +124,8 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
                 game_to_menu();
                 picker_cakes = true;
                 build_difficulty();
+            } else if (action == "Exit") {
+                return false;
             } else {
                 std::printf("cakes: Main Menu -> main menu\n");
                 game_to_menu();
