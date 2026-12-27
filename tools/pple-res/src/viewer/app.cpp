@@ -156,6 +156,7 @@ int App::run(int argc, char** argv) {
             std::fprintf(stderr, "%s: %s\n", mui_path.c_str(), mui_error.c_str());
             return 1;
         }
+        load_mui_dialogs(*mui_pe);
         g_mui_for_labels = &mui_strings;
         pple::set_localiser(mui_resolve, nullptr);
         std::printf("mui: %s, %zu strings, installed as the label localiser\n", mui_path.c_str(),
