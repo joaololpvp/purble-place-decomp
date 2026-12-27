@@ -159,6 +159,8 @@ void App::cakes_new_game(int difficulty) {
     cakes_transport.inlet_time = -1;
     cakes_automatic_slide = false;
     cakes_single_cake = false;
+    cakes_one_cake_at_a_time = opt_one_cake;
+    next_difficulty = -1;
     cakes_paper_to_pan_slides = 0;
     cakes_score = 0;
     cakes_bonus = 0;
