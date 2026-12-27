@@ -6,6 +6,7 @@ std::string audio_event_file(const Bundle& bundle, const std::string& event);
 std::string play_pcm(const pple::PcmAudio& audio, float volume, std::string& error);
 bool play_pair_sfx(const std::string& event);
 void play_cake_sfx(const std::string& event);
+void stop_all_sfx();
 void initialise_cake_audio(const Bundle& bundle, bool mute);
 // The sound an event key names when the engine asks for a "proto": GameAudio::LoadGameAudio
 // (0x10009DDF8) fills its array by walking <Sounds> in document order, so a proto is the
