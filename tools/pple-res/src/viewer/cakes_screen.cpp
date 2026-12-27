@@ -323,7 +323,7 @@ void App::build_cakes() {
         pple::SceneItem item = entry.item;
         if (item.widget_path == "Tool/") {
             const int station = cakes_tool_station(item.widget_name);
-            if (!cakes_tool_visible(station)) continue;
+            if (cakes_preview || !cakes_tool_visible(station)) continue;
             // All machine parts are owned by the dynamic layer, including their idle state.
             const CakeTool* tool = cakes_tool_for_station(station);
             if (tool != nullptr && std::any_of(tool->parts.begin(), tool->parts.end(),
