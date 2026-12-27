@@ -170,9 +170,15 @@ void App::build_difficulty() {
         cakes_chef_state = 0;
         cakes_chef_pending = 0;
         cakes_chef_frame = -1.0f;
-        build_cakes();
-        cakes_redraw();
-        picker_room = scene_draws;
+        // cakes_refresh refaz o cache da sala; so cakes_redraw reaproveitava a partida anterior.
+        cakes_ready = true;
+        cakes_refresh();
+        // Por garantia: nenhuma maquina/botao de ferramenta nem marcador de pedido no fundo.
+        for (std::size_t i = 0; i < scene_draws.size() && i < cakes_draw_names.size(); ++i) {
+            const std::string& name = cakes_draw_names[i];
+            if (name.find("Tool") != std::string::npos || name == "ScreenSlot") continue;
+            picker_room.push_back(scene_draws[i]);
+        }
         cakes_preview = false;
         cakes_ready = false;
         hud_lines = {"Comfy Cakes", "Select Difficulty"};
