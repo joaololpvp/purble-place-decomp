@@ -147,6 +147,37 @@ void App::build_difficulty() {
         hud_lines = {"Purble Shop", "Select Difficulty"};
         rebuild_hud();
     }
+    // Comfy Cakes: a sala inteira (esteira, setas, estrela e TVs vazias) fica atras do painel.
+    picker_room.clear();
+    if (picker_cakes) {
+        cakes_load_model();
+        cakes_tools_load();
+        cakes_tools_stop();
+        cakes_preview = true;
+        cakes_difficulty = 0;  // sem relogio nem luz vermelha
+        cakes_correct = 0;
+        cakes_target = {};
+        cakes_belt.clear();
+        cakes_belt_present.clear();
+        cakes_transport.motion.clear();
+        cakes_transport.belt_time = cakes_transport.shipping_time = -1;
+        cakes_transport.readout_time = -1;
+        cakes_transport.shipping_pending.clear();
+        cakes_transport.positions.resize(static_cast<std::size_t>(pple::kCakeBeltSlots));
+        for (std::size_t p = 0; p < cakes_transport.positions.size(); ++p)
+            pple::CakeModel::belt_position(static_cast<int>(p), cakes_transport.positions[p].first,
+                cakes_transport.positions[p].second);
+        cakes_chef_state = 0;
+        cakes_chef_pending = 0;
+        cakes_chef_frame = -1.0f;
+        build_cakes();
+        cakes_redraw();
+        picker_room = scene_draws;
+        cakes_preview = false;
+        cakes_ready = false;
+        hud_lines = {"Comfy Cakes", "Select Difficulty"};
+        rebuild_hud();
+    }
     draw_difficulty();
     std::printf("difficulty: Select Difficulty, %zu option(s)%s\n", picker_buttons.size(),
                 mui_strings.empty() ? " (no --mui: the shipped English fallbacks are used)" : "");
@@ -157,7 +188,9 @@ void App::draw_difficulty() {
     free_direct(picker_draws);
     picker_w = static_cast<float>(pple::kScreenWidth);
     picker_h = static_cast<float>(pple::kScreenHeight);
-    {
+    if (picker_cakes && !picker_room.empty()) {
+        picker_draws = picker_room;
+    } else {
         // The classroom is UI\Concentration\hearts.xml's own sprite -- the same Background.png
         // the board screen puts behind the cards (ConcentrationGame::LoadGameUI 0x100081042).
         const Sprite back = resolve_sprite(bundle, picker_cakes
