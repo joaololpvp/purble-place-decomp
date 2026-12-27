@@ -616,6 +616,8 @@ private:
     int cakes_chef_state = 0;
     int cakes_chef_pending = -1;
     std::string cakes_chef_pending_tip;
+    bool cakes_preview = false;          // sala parada atras da escolha de dificuldade
+    std::vector<DrawItem> picker_room;
     bool cakes_error_tip = false;  // balao de jogada invalida: nao pertence ao Chef
     float cakes_chef_frame = -1.0f;
     float cakes_chef_fps = 12.0f;
