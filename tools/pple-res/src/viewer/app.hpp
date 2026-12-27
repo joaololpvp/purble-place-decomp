@@ -617,6 +617,11 @@ private:
     int cakes_chef_pending = -1;
     std::string cakes_chef_pending_tip;
     // Menu de opcoes do jogo do bolo (options.inc).
+    // Dialogos de fim de partida do Comfy Cakes (115 vitoria, 113 derrota).
+    struct CakeStats { int played = 0, won = 0, wrong = 0, high = 0; std::string date = "-"; };
+    CakeStats cake_stats;               // da dificuldade que acabou de ser jogada
+    void cake_record(bool won, int score);
+    void draw_cake_result();
     bool options_open = false;
     bool options_confirm = false;       // dialogo 239: partida em andamento
     int next_difficulty = -1;           // vale na proxima partida ("Finish the Game")
