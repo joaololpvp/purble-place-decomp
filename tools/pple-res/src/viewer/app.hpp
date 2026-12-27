@@ -616,6 +616,24 @@ private:
     int cakes_chef_state = 0;
     int cakes_chef_pending = -1;
     std::string cakes_chef_pending_tip;
+    // Menu de opcoes do jogo do bolo (options.inc).
+    bool options_open = false;
+    bool opt_continue = false;          // sempre continuar jogos salvos
+    bool opt_sound = true, opt_tips = true, opt_one_cake = false;
+    int opt_difficulty = 0;             // valor em edicao no painel
+    bool edit_sound = true, edit_tips = true, edit_one_cake = false, edit_continue = false;
+    std::vector<DrawItem> options_draws;
+    std::vector<UiButton> options_buttons;
+    std::string options_key;            // o que options_draws mostra agora
+    std::string cakes_saved;            // ultimo estado gravado
+    bool options_visible() const;
+    void options_update();
+    bool options_click(float sx, float sy, bool motion_only);
+    void options_load();
+    void options_store();
+    std::string options_path(const char* name) const;
+    void cakes_autosave();
+    bool cakes_resume();
     bool cakes_preview = false;          // sala parada atras da escolha de dificuldade
     std::vector<DrawItem> picker_room;
     bool cakes_error_tip = false;  // balao de jogada invalida: nao pertence ao Chef
