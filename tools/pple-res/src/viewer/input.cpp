@@ -61,6 +61,7 @@ void App::update_hover(float sx, float sy) {
 // same navigation a mouse does.  Coordinates are scene coordinates.  Returns false when the
 // window should close.
 bool App::click_scene(float sx, float sy, bool motion_only) {
+    if (options_click(sx, sy, motion_only)) return true;
     // The difficulty chooser: three shipped buttons, hover art on motion, the choice starts the
     // game with the Professor's entrance and his "How To Play" bubbles.
     if (screen == Screen::Difficulty) {
@@ -194,7 +195,7 @@ bool App::click_scene(float sx, float sy, bool motion_only) {
             std::printf("menu: ComfyCakesButton -> Comfy Cakes difficulty chooser\n");
             picker_cakes = true;
             picker_shop = false;
-            build_difficulty();
+            if (!(opt_continue && cakes_resume())) build_difficulty();
         } else if (hit->name == "BuildAPurbleButton") {
             // The Purble Shop house: the manager's state 1 starts BuildAPurbleGame::LoadGameUI.
             std::printf("menu: BuildAPurbleButton -> Purble Shop difficulty chooser\n");
