@@ -256,7 +256,7 @@ void App::cakes_transport_draw(bool foreground) {
             }
             // Delivery and score are alternative contents of the same TV.
             // Preserve the earned marks/flash clock, but do not composite them over delivery.
-            if (delivery) item.alpha = 0;
+            if (delivery || cakes_preview) item.alpha = 0;  // contador todo preto na escolha
             ++readout;
         } else if (node.key == "ShippingSign") {
             const auto& anim = cakes_transport.animations[delivery ? "ShippingSignDelivery" : "ShippingSignNoDelivery"];
