@@ -383,6 +383,7 @@ void App::start_game(const std::string& difficulty, bool intro) {
 }
 
 void App::game_to_menu() {
+    stop_all_sfx();
     // The shipped ReturnToMainMenu saves statistics and the game state before it leaves
     // (SaveGameStats 0x100082C70 / SaveGameState 0x100082B40); ConcentrationGame's state file is
     // what the menu's "saved game" entry resumes from.
