@@ -755,7 +755,7 @@ void App::cakes_redraw() {
         else
             cakes_draw_cake(cakes_tool_before, x, 220 + y);
     }
-    cakes_tools_draw();
+    if (!cakes_preview) cakes_tools_draw();
     cakes_transport_draw(true);
     // Both TVs occlude transport, including the inlet paper and outgoing gift.
     // Keep the target inside its TV (above the screen, below the glass), and keep
