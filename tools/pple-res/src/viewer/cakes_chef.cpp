@@ -108,6 +108,8 @@ void App::cakes_load_chef() {
 // PurbleChef::Show (0x10006FD1C) with the tip that goes with the state.  A request while the Chef
 // is hidden enters him first, which is what the 0x10006FE1D branch does.
 void App::cakes_chef_show(int state, const std::string& tip_id) {
+    // Com "Show tips" desligado o Chef nao aparece.
+    if (state > 0 && !tips_enabled) return;
     if (state <= 0) {
         cakes_chef_state = 0;
         cakes_chef_pending = -1;
