@@ -8,6 +8,53 @@ std::string App::options_path(const char* name) const {
     return path;
 }
 
+// Controles de RT_DIALOG (DLGTEMPLATE e DLGTEMPLATEEX). Controles sem ID (-1) entram como
+// 100000 + posicao no dialogo.
+void App::load_mui_dialogs(const PeImage& pe) {
+    for (const auto& entry : pe.resources()) {
+        if (entry.type != "#5" || entry.name.size() < 2 || entry.name[0] != '#') continue;
+        const int dialog = std::atoi(entry.name.c_str() + 1);
+        const auto b = pe.read(entry);
+        std::size_t p = 0;
+        const auto u16 = [&](std::size_t at) -> std::uint32_t {
+            return at + 2 <= b.size() ? b[at] | (b[at + 1] << 8) : 0u;
+        };
+        const auto u32 = [&](std::size_t at) { return u16(at) | (u16(at + 2) << 16); };
+        const auto field = [&]() {  // texto, ou ordinal quando comeca com 0xFFFF
+            std::u16string text;
+            if (u16(p) == 0xFFFF) { p += 4; return text; }
+            while (p + 2 <= b.size() && u16(p) != 0) { text.push_back(static_cast<char16_t>(u16(p))); p += 2; }
+            p += 2;
+            return text;
+        };
+        const bool ex = u16(2) == 0xFFFF;
+        const std::uint32_t style = u32(ex ? 12 : 0), count = u16(ex ? 16 : 8);
+        p = ex ? 26 : 18;
+        field();  // menu
+        field();  // classe
+        mui_dialogs[{dialog, 0}] = pple::utf8_from_utf16(field());  // titulo
+        if (style & 0x40) { p += ex ? 6 : 2; field(); }         // fonte
+        for (std::uint32_t c = 0; c < count && p < b.size(); ++c) {
+            p = (p + 3) & ~std::size_t{3};
+            std::uint32_t id = ex ? u32(p + 20) : u16(p + 16);
+            p += ex ? 24 : 18;
+            field();  // classe do controle
+            const std::u16string text = field();
+            p += 2 + u16(p);
+            if (id == 0xFFFFFFFFu || id == 0xFFFFu) id = 100000 + c;
+            mui_dialogs[{dialog, id}] = pple::utf8_from_utf16(text);
+        }
+    }
+}
+
+// Texto do dialogo sem o '&' de atalho; o ingles do proprio jogo quando nao ha .mui.
+std::string App::dialog_text(int dialog, std::uint32_t id, const char* english) const {
+    const auto it = mui_dialogs.find({dialog, id});
+    std::string s = it == mui_dialogs.end() || it->second.empty() ? english : it->second;
+    s.erase(std::remove(s.begin(), s.end(), '&'), s.end());
+    return s;
+}
+
 void App::options_load() {
     std::size_t size = 0;
     void* data = SDL_LoadFile(options_path("opcoes.txt").c_str(), &size);
@@ -22,7 +69,6 @@ void App::options_load() {
     opt_continue = keep != 0;
     mute = !opt_sound;
     tips_enabled = opt_tips;
-    cakes_one_cake_at_a_time = opt_one_cake;
 }
 
 void App::options_store() {
@@ -38,12 +84,14 @@ bool App::options_visible() const {
 }
 
 // Refaz os desenhos so quando algo muda, para nao recriar texturas de texto a cada quadro.
+// A organizacao segue o dialogo 169 (opcoes do Comfy Cakes) e o 239 (partida em andamento).
 void App::options_update() {
-    if (!options_visible()) options_open = false;
+    if (!options_visible()) options_open = options_confirm = false;
     std::string key = !options_visible() ? "" : "g";
     if (options_open) {
         key = "o" + std::to_string(opt_difficulty) + std::to_string(edit_one_cake) +
-              std::to_string(edit_sound) + std::to_string(edit_tips) + std::to_string(edit_continue);
+              std::to_string(edit_sound) + std::to_string(edit_tips) + std::to_string(edit_continue) +
+              std::to_string(options_confirm);
     }
     if (key == options_key) return;
     options_key = key;
@@ -51,35 +99,58 @@ void App::options_update() {
     options_buttons.clear();
     if (key.empty()) return;
     load_tip_styles();
-    const auto add = [&](const char* id, float x, float y, float w, float h,
-                         const std::string& label, const std::string& detail) {
+    const auto add = [&](const char* id, float x, float y, float w, float h, const std::string& text) {
         UiButton b;
         b.id = id;
         b.rect = SDL_FRect{x, y, w, h};
-        b.label = label;
-        b.detail = detail;
+        const std::size_t cut = text.find('\n');
+        b.label = text.substr(0, cut);
+        if (cut != std::string::npos) {
+            const std::size_t from = text.find_first_not_of(' ', cut + 1);
+            if (from != std::string::npos) b.detail = text.substr(from);
+        }
         options_buttons.push_back(b);
     };
+    const auto words = [&](const std::string& text, float y, float size) {
+        append_text(options_draws, green_style().title_face, size, green_style().title_colour, text,
+                    216.0f, y, 368.0f);
+    };
     if (!options_open) {
-        add("open", 358.0f, 4.0f, 84.0f, 30.0f, "Opções", "");
+        add("open", 358.0f, 4.0f, 84.0f, 30.0f, dialog_text(169, 0, "Options"));
+    } else if (options_confirm) {
+        append_panel(options_draws, 200.0f, 90.0f, 400.0f, 320.0f);
+        words(dialog_text(239, 1185, "Change Game Settings"), 104.0f, 14.0f);
+        words(dialog_text(239, 100000, "These settings won't apply to the game in progress. "
+                                       "What do you want to do?"), 138.0f, 10.0f);
+        add("new", 220.0f, 196.0f, 360.0f, 40.0f, dialog_text(239, 1, "Quit and Start a &New Game"));
+        words(dialog_text(239, 100002, "Start a new game with the new settings. This counts as a "
+                                       "loss in your statistics."), 240.0f, 8.0f);
+        add("finish", 220.0f, 290.0f, 360.0f, 40.0f, dialog_text(239, 2, "&Finish the Game"));
+        words(dialog_text(239, 100004, "The new settings apply to your next game."), 334.0f, 8.0f);
     } else {
-        const auto yes = [](bool v) { return std::string(v ? "Sim" : "Não"); };
-        static const char* levels[] = {"Fácil", "Médio", "Difícil"};
-        append_panel(options_draws, 230.0f, 24.0f, 340.0f, 448.0f);
-        append_text(options_draws, green_style().title_face, 14.0f, green_style().title_colour,
-                    "Opções do jogo", 246.0f, 38.0f, 0.0f);
-        add("level", 250.0f, 66.0f, 300.0f, 54.0f,
-            std::string("Dificuldade: ") + levels[opt_difficulty], "Mudar começa uma partida nova");
-        add("one", 250.0f, 126.0f, 300.0f, 54.0f, "Um bolo de cada vez: " + yes(edit_one_cake),
-            "Vale no Médio e no Difícil");
-        add("sound", 250.0f, 186.0f, 300.0f, 48.0f, "Tocar sons: " + yes(edit_sound), "");
-        add("tips", 250.0f, 240.0f, 300.0f, 48.0f, "Mostrar dicas: " + yes(edit_tips), "");
-        add("keep", 250.0f, 294.0f, 300.0f, 48.0f,
-            "Sempre continuar jogos salvos: " + yes(edit_continue), "");
-        add("ok", 250.0f, 400.0f, 145.0f, 44.0f, "OK", "");
-        add("cancel", 405.0f, 400.0f, 145.0f, 44.0f, "Cancelar", "");
+        const auto radio = [&](int level, std::uint32_t id, const char* english) {
+            static const char* ids[] = {"level0", "level1", "level2"};
+            add(ids[level], 216.0f, 64.0f + level * 48.0f, 368.0f, 46.0f,
+                std::string(opt_difficulty == level ? "(•) " : "( ) ") + dialog_text(169, id, english));
+        };
+        const auto check = [&](const char* name, float y, bool on, std::uint32_t id, const char* english) {
+            add(name, 216.0f, y, 368.0f, 34.0f, std::string(on ? "[x] " : "[  ] ") + dialog_text(169, id, english));
+        };
+        append_panel(options_draws, 200.0f, 8.0f, 400.0f, 480.0f);
+        words(dialog_text(169, 0, "Options"), 18.0f, 14.0f);
+        words(dialog_text(169, 1011, "Set Comfy Cakes Difficulty"), 44.0f, 10.0f);
+        radio(0, 1006, "&Beginner\n Easy recipes, one cake at a time");
+        radio(1, 1007, "&Intermediate\n Harder recipes, multiple cakes ");
+        radio(2, 1008, "Ad&vanced\n Hardest recipes, multiple cakes");
+        check("one", 210.0f, edit_one_cake, 1010, "&One cake at a time in Intermediate, Advanced");
+        words(dialog_text(169, 100011, "Set Game Options"), 252.0f, 10.0f);
+        check("sound", 272.0f, edit_sound, 1016, "&Play sounds");
+        check("tips", 308.0f, edit_tips, 1015, "&Show tips");
+        check("keep", 344.0f, edit_continue, 1020, "Always continue saved &game");
+        add("ok", 280.0f, 434.0f, 145.0f, 40.0f, dialog_text(169, 1, "OK"));
+        add("cancel", 437.0f, 434.0f, 145.0f, 40.0f, dialog_text(169, 2, "Cancel"));
     }
-    for (const UiButton& b : options_buttons) append_button(options_draws, b, 11.0f);
+    for (const UiButton& b : options_buttons) append_button(options_draws, b, 10.0f);
 }
 
 bool App::options_click(float sx, float sy, bool motion_only) {
@@ -91,16 +162,18 @@ bool App::options_click(float sx, float sy, bool motion_only) {
     // Com o painel aberto, nada passa para o jogo atras dele.
     if (motion_only || hit == nullptr) return options_open;
     const std::string id = hit->id;
-    const int current = screen == Screen::ComfyCakes ? cakes_difficulty : 0;
+    const bool in_room = screen == Screen::ComfyCakes;
+    const int current = in_room ? (next_difficulty >= 0 ? next_difficulty : cakes_difficulty) : 0;
     if (id == "open") {
         options_open = true;
+        options_confirm = false;
         opt_difficulty = current;
         edit_one_cake = opt_one_cake;
         edit_sound = opt_sound;
         edit_tips = opt_tips;
         edit_continue = opt_continue;
-    } else if (id == "level") {
-        opt_difficulty = (opt_difficulty + 1) % 3;
+    } else if (id == "level0" || id == "level1" || id == "level2") {
+        opt_difficulty = id.back() - '0';
     } else if (id == "one") {
         edit_one_cake = !edit_one_cake;
     } else if (id == "sound") {
@@ -111,8 +184,13 @@ bool App::options_click(float sx, float sy, bool motion_only) {
         edit_continue = !edit_continue;
     } else if (id == "cancel") {
         options_open = false;
+    } else if (id == "new") {
+        options_open = options_confirm = false;
+        start_cakes(opt_difficulty);
+    } else if (id == "finish") {
+        options_open = options_confirm = false;
+        next_difficulty = opt_difficulty;
     } else if (id == "ok") {
-        options_open = false;
         const bool one_changed = edit_one_cake != opt_one_cake;
         const bool level_changed = opt_difficulty != current;
         opt_one_cake = edit_one_cake;
@@ -124,9 +202,13 @@ bool App::options_click(float sx, float sy, bool motion_only) {
         initialise_cake_audio(bundle, mute);
         tips_enabled = opt_tips;
         if (!tips_enabled) hide_tip();
-        cakes_one_cake_at_a_time = opt_one_cake;
-        if (level_changed || (one_changed && screen == Screen::ComfyCakes && cakes_difficulty != 0))
-            start_cakes(opt_difficulty);
+        const bool needs_new = level_changed || (one_changed && in_room && cakes_difficulty != 0);
+        if (needs_new && in_room && !cakes_over && cakes_moves > 0) {
+            options_confirm = true;  // partida em andamento: pergunta como o jogo
+        } else {
+            options_open = false;
+            if (needs_new) start_cakes(opt_difficulty);
+        }
     }
     return true;
 }
@@ -162,7 +244,7 @@ void App::cakes_autosave() {
         cakes_transport.judge_after_slide)
         return;
     std::ostringstream out;
-    out << 1 << ' ' << cakes_difficulty << ' ' << cakes_single_cake << ' ' << cakes_current_slot << ' '
+    out << 2 << ' ' << cakes_one_cake_at_a_time << ' ' << cakes_difficulty << ' ' << cakes_single_cake << ' ' << cakes_current_slot << ' '
         << cakes_correct << ' ' << cakes_missed << ' ' << cakes_moves << ' ' << cakes_slides << ' '
         << cakes_score << ' ' << cakes_minimum_moves << ' ' << cakes_paper_to_pan_slides << ' '
         << cakes_matched_seen << ' ' << cakes_clock.slides << ' ' << cakes_clock.started << ' '
@@ -188,14 +270,14 @@ bool App::cakes_resume() {
     std::istringstream in(std::string(static_cast<char*>(data), size));
     SDL_free(data);
     int version = 0, level = 0, single = 0, slot = 0, correct = 0, missed = 0, moves = 0, slides = 0,
-        score = 0, minimum = 0, paper = 0, seen = 0, clock_slides = 0, started = 0, clear = 0;
-    in >> version >> level >> single >> slot >> correct >> missed >> moves >> slides >> score >>
+        score = 0, minimum = 0, paper = 0, seen = 0, one = 0, clock_slides = 0, started = 0, clear = 0;
+    in >> version >> one >> level >> single >> slot >> correct >> missed >> moves >> slides >> score >>
         minimum >> paper >> seen >> clock_slides >> started >> clear;
     int types[6] = {};
     for (int& type : types) in >> type;
     pple::Cake target;
     std::size_t count = 0;
-    if (!in || version != 1 || level < 0 || level > 2 || !read_cake(in, target) || !(in >> count) ||
+    if (!in || version != 2 || level < 0 || level > 2 || !read_cake(in, target) || !(in >> count) ||
         count != static_cast<std::size_t>(pple::kCakeBeltSlots) || slot < 0 ||
         slot >= static_cast<int>(count))
         return false;
@@ -212,6 +294,7 @@ bool App::cakes_resume() {
     start_cakes(level);  // carrega recursos e a sala; depois o estado salvo entra por cima
     if (!cakes_ready) return false;
     cakes_single_cake = single != 0;
+    cakes_one_cake_at_a_time = one != 0;
     cakes_current_slot = slot;
     cakes_correct = correct;
     cakes_missed = missed;
