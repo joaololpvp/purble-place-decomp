@@ -1,4 +1,6 @@
 #include "app.hpp"
+#include "audio.hpp"
+#include <sstream>
 #include <cctype>
 
 namespace pple::viewer {
@@ -393,5 +395,7 @@ void App::game_to_menu() {
     build_menu();
     rebuild_overlay();
 }
+
+#include "options.inc"
 
 } // namespace pple::viewer
