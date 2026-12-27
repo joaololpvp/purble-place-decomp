@@ -290,6 +290,21 @@ void App::build_result_panel(bool won) {
     menu.label = main_menu.empty() ? kMainMenu.english : main_menu;
     result_buttons.clear();
     result_buttons = {again, difficulty, menu};
+    if (screen == Screen::ComfyCakes) {
+        // Como no original: Play again, Main menu e Exit.
+        cake_record(won, won ? cakes_final : 0);
+        again.label = dialog_text(won ? 115 : 113, 2, "&Play again");
+        menu.label = dialog_text(won ? 115 : 113, won ? 1127 : 1130, "&Main menu");
+        UiButton quit;
+        quit.id = "Exit";
+        quit.label = dialog_text(won ? 115 : 113, won ? 1100 : 1070, "E&xit");
+        again.rect = SDL_FRect{212.0f, 424.0f, 120.0f, 40.0f};
+        menu.rect = SDL_FRect{340.0f, 424.0f, 120.0f, 40.0f};
+        quit.rect = SDL_FRect{468.0f, 424.0f, 120.0f, 40.0f};
+        result_buttons = {again, menu, quit};
+        hide_tip();
+        cakes_chef_pending_tip.clear();
+    }
     draw_result_panel();
     std::printf("  result panel: %s, score %d%s\n", won ? "WON" : "LOST",
                 screen == Screen::ComfyCakes ? cakes_final
@@ -304,6 +319,10 @@ void App::draw_result_panel() {
     load_tip_styles();
     load_tips();
     free_direct(result_draws);
+    if (screen == Screen::ComfyCakes) {
+        draw_cake_result();
+        return;
+    }
     const float panel_x = 200.0f, panel_y = 80.0f, panel_w = 400.0f, panel_h = 336.0f;
     append_panel(result_draws, panel_x, panel_y, panel_w, panel_h);
 
