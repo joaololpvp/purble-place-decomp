@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "audio.hpp"
+#include <algorithm>
 #include <sstream>
 #include <cctype>
 
@@ -37,6 +38,10 @@ const DialogString kDifficultyNote{
 const DialogString kOptionBeginner{215, "&Beginner \n 5x5 grid, easy images"};
 const DialogString kOptionIntermediate{216, "&Intermediate \n 6x6 grid, more challenging images"};
 const DialogString kOptionAdvanced{217, "&Advanced \n 8x8 grid, very challenging images"};
+// Comfy Cakes tem as proprias opcoes de dificuldade na tabela de strings.
+const DialogString kCakeBeginner{127, "&Beginner \nEasy recipes, one cake at a time"};
+const DialogString kCakeIntermediate{128, "&Intermediate \nHarder recipes, multiple cakes at a time"};
+const DialogString kCakeAdvanced{129, "&Advanced \nHardest recipes, multiple cakes at a time"};
 const DialogString kGamePoints{59071, "Game Points: %1!d!"};
 const DialogString kFinalScore{57409, "Final Score: %1!d!"};
 const DialogString kNewGame{42695, "New Game"};
@@ -125,13 +130,12 @@ void App::build_difficulty() {
         UiButton button;
         button.id = choices[i].difficulty;
         button.rect = SDL_FRect{274.0f, 146.0f + static_cast<float>(i) * 68.0f, 251.0f, 60.0f};
-        const std::string text = mui_text(choices[i].text->id);
-        split_option(text.empty() ? choices[i].text->english : text, button.label, button.detail);
-        if (picker_cakes) {
-            button.label = choices[i].difficulty;
-            button.detail = i == 0 ? "One cake layer, no filling" :
-                            i == 1 ? "Two cake layers with filling" : "Three cake layers and final touches";
-        } else if (picker_shop) {
+        const DialogString* source = choices[i].text;
+        if (picker_cakes)
+            source = i == 0 ? &kCakeBeginner : i == 1 ? &kCakeIntermediate : &kCakeAdvanced;
+        const std::string text = mui_text(source->id);
+        split_option(text.empty() ? source->english : text, button.label, button.detail);
+        if (picker_shop) {
             // Purble Shop's own three levels: the number of colours, feature shelves and guesses
             // (Constants.xml MaxGuessesINT 7 / MaxGuessesADV 13).
             button.label = choices[i].difficulty;
