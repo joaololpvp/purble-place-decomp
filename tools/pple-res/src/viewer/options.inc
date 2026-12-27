@@ -130,11 +130,11 @@ void App::options_update() {
     } else {
         const auto radio = [&](int level, std::uint32_t id, const char* english) {
             static const char* ids[] = {"level0", "level1", "level2"};
-            add(ids[level], 216.0f, 64.0f + level * 48.0f, 368.0f, 46.0f,
+            add(ids[level], 216.0f, 62.0f + level * 46.0f, 368.0f, 44.0f,
                 std::string(opt_difficulty == level ? "(•) " : "( ) ") + dialog_text(169, id, english));
         };
         const auto check = [&](const char* name, float y, bool on, std::uint32_t id, const char* english) {
-            add(name, 216.0f, y, 368.0f, 34.0f, std::string(on ? "[x] " : "[  ] ") + dialog_text(169, id, english));
+            add(name, 216.0f, y, 368.0f, 44.0f, std::string(on ? "[x] " : "[  ] ") + dialog_text(169, id, english));
         };
         append_panel(options_draws, 200.0f, 8.0f, 400.0f, 480.0f);
         words(dialog_text(169, 0, "Options"), 18.0f, 14.0f);
@@ -142,13 +142,13 @@ void App::options_update() {
         radio(0, 1006, "&Beginner\n Easy recipes, one cake at a time");
         radio(1, 1007, "&Intermediate\n Harder recipes, multiple cakes ");
         radio(2, 1008, "Ad&vanced\n Hardest recipes, multiple cakes");
-        check("one", 210.0f, edit_one_cake, 1010, "&One cake at a time in Intermediate, Advanced");
-        words(dialog_text(169, 100011, "Set Game Options"), 252.0f, 10.0f);
-        check("sound", 272.0f, edit_sound, 1016, "&Play sounds");
-        check("tips", 308.0f, edit_tips, 1015, "&Show tips");
-        check("keep", 344.0f, edit_continue, 1020, "Always continue saved &game");
-        add("ok", 280.0f, 434.0f, 145.0f, 40.0f, dialog_text(169, 1, "OK"));
-        add("cancel", 437.0f, 434.0f, 145.0f, 40.0f, dialog_text(169, 2, "Cancel"));
+        check("one", 200.0f, edit_one_cake, 1010, "&One cake at a time in Intermediate, Advanced");
+        words(dialog_text(169, 100011, "Set Game Options"), 250.0f, 10.0f);
+        check("sound", 268.0f, edit_sound, 1016, "&Play sounds");
+        check("tips", 314.0f, edit_tips, 1015, "&Show tips");
+        check("keep", 360.0f, edit_continue, 1020, "Always continue saved &game");
+        add("ok", 240.0f, 426.0f, 150.0f, 44.0f, dialog_text(169, 1, "OK"));
+        add("cancel", 410.0f, 426.0f, 150.0f, 44.0f, dialog_text(169, 2, "Cancel"));
     }
     for (const UiButton& b : options_buttons) append_button(options_draws, b, 10.0f);
 }
@@ -201,7 +201,14 @@ bool App::options_click(float sx, float sy, bool motion_only) {
         mute = !opt_sound;
         initialise_cake_audio(bundle, mute);
         tips_enabled = opt_tips;
-        if (!tips_enabled) hide_tip();
+        if (mute) stop_all_sfx();
+        if (!tips_enabled) {
+            hide_tip();
+            if (in_room) {
+                cakes_chef_show(0, "");  // tira o Chef que ja estiver em cena
+                cakes_redraw();
+            }
+        }
         const bool needs_new = level_changed || (one_changed && in_room && cakes_difficulty != 0);
         if (needs_new && in_room && !cakes_over && cakes_moves > 0) {
             options_confirm = true;  // partida em andamento: pergunta como o jogo
