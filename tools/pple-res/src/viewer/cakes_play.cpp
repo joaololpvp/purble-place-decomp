@@ -267,7 +267,7 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
-        // COMFYCAKESTIPS.XML error tips — message only, Chef does not walk in.
+        // COMFYCAKESTIPS.XML error tips — o Chef entra (se preciso) e fala ao lado do balao.
         // NeedWaxPaper is only for the pan station (forma): its text tells you to put pans
         // on the white wax-paper squares. Other machines use IllegalMove* instead.
         const char* err = nullptr;
@@ -321,7 +321,11 @@ void App::cakes_use_tool(int station, int index) {
                 err = "IllegalMoveSugarOnPanOrEmpty";
             }
         }
-        if (err != nullptr) show_tip(err, 400.0f, 120.0f);
+        if (err != nullptr) {
+            // Um erro interrompe a fala atual em vez de esperar na fila.
+            if (cakes_chef_state == 4) cakes_chef_state = 1;
+            cakes_chef_show(4, err);
+        }
         std::printf(
             "cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)\n", station,
             cakes_station_name(station), index,
