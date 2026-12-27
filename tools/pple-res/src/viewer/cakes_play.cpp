@@ -267,7 +267,7 @@ void App::cakes_use_tool(int station, int index) {
         play_cake_sfx("CC_TOOLBUTTONS");
         play_cake_sfx("BAD_MOVE");
         cakes_tools_shake(station);
-        // COMFYCAKESTIPS.XML error tips — o Chef entra (se preciso) e fala ao lado do balao.
+        // COMFYCAKESTIPS.XML error tips — so o balao aparece, o Chef nao entra.
         // NeedWaxPaper is only for the pan station (forma): its text tells you to put pans
         // on the white wax-paper squares. Other machines use IllegalMove* instead.
         const char* err = nullptr;
@@ -322,9 +322,9 @@ void App::cakes_use_tool(int station, int index) {
             }
         }
         if (err != nullptr) {
-            // Um erro interrompe a fala atual em vez de esperar na fila.
-            if (cakes_chef_state == 4) cakes_chef_state = 1;
-            cakes_chef_show(4, err);
+            // Jogada invalida: so o balao, embaixo, sem chamar o Chef.
+            show_tip(err, 285.0f, 1000.0f);
+            cakes_error_tip = true;
         }
         std::printf(
             "cakes: station %d (%s), LAYERS %d -> refused, %s, %d move(s)\n", station,
@@ -536,7 +536,9 @@ void App::cakes_judge() {
         ++cakes_missed;
         cakes_score += v.wrong_cake_points;
         // COMFYCAKESTIPS Contextual*: without turn/orientation data, use the generic mismatch tip.
-        show_tip("ContextualCakeWrong", 400.0f, 120.0f);
+        // Bolo errado: o Chef entra e fala, interrompendo a fala atual.
+        if (cakes_chef_state == 4) cakes_chef_state = 1;
+        cakes_chef_show(4, "ContextualCakeWrong");
         std::printf("cakes: cake judged wrong (%d), %+d point(s)\n", cakes_missed,
                     v.wrong_cake_points);
     }
