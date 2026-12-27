@@ -332,6 +332,7 @@ int App::run(int argc, char** argv) {
     // A saved round from a previous run.  ConcentrationGame::LoadGameState (the shipped game's
     // own resume path) puts a "saved game" entry on the menu; here the file is read once and the
     // menu offers to resume it.
+    options_load();
     if (!pairs_state_path.empty() && pairs_spec.empty()) read_pair_state(pairs_state_path);
     if (menu_mode && scene_xml.empty())
         scene_xml = "UI\\CONCENTRATION\\CONCENTRATIONGAME.XML";
