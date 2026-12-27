@@ -224,8 +224,8 @@ void play_click_sfx(const pple::ClickResult& r) {
 // does not decode the same event twice; the Bundle outlives all playback.
 namespace {
 void initialise_sfx(const Bundle& bundle, bool mute) {
+    g_sfx_enabled = !mute;  // vale tambem depois de o audio ja estar iniciado
     if (g_sfx_ready) return;
-    g_sfx_enabled = !mute;
     g_sfx_bundle = &bundle;
     g_sfx_ready = g_sfx_enabled && SDL_InitSubSystem(SDL_INIT_AUDIO);
     if (!g_sfx_ready) std::printf("  audio: disabled\n");
@@ -246,6 +246,12 @@ void preload_sfx(const char* label, const char* const* events, std::size_t count
                 loaded, count, names.c_str());
 }
 } // namespace
+
+// Corta tudo o que ainda esta tocando (ao sair do minijogo ou desligar o som).
+void stop_all_sfx() {
+    for (auto& [name, sfx] : g_sfx)
+        if (sfx.stream != nullptr) SDL_ClearAudioStream(sfx.stream);
+}
 
 // The proto -> event key map: GameAudio::LoadGameAudio walks <Sounds> in document order, so the
 // element at index `proto` is the sound that proto plays.  The Pairs and Cakes call sites were
