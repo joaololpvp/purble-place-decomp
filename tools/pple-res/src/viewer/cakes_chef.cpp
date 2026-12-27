@@ -66,8 +66,8 @@ constexpr float kChefAnchorY = 0.0f;
 // Where the Chef's tips sit.  CCTipManager::ShowSimpleTip puts the Comfy Cakes bubbles on the
 // Chef's own node; the room document's tip container is at 615,125 for Purble Pairs, and the
 // Comfy Cakes tips are the same 350-px-wide panels.
-constexpr float kChefTipX = 615.0f;
-constexpr float kChefTipY = 150.0f;
+constexpr float kChefTipX = 285.0f;   // a esquerda do Chef (balao de 350 px)
+constexpr float kChefTipY = 1000.0f;  // show_tip limita a tela: o balao fica encostado embaixo
 
 }  // namespace
 
