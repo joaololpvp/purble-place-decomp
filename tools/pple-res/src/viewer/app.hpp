@@ -618,6 +618,11 @@ private:
     std::string cakes_chef_pending_tip;
     // Menu de opcoes do jogo do bolo (options.inc).
     bool options_open = false;
+    bool options_confirm = false;       // dialogo 239: partida em andamento
+    int next_difficulty = -1;           // vale na proxima partida ("Finish the Game")
+    std::map<std::pair<int, std::uint32_t>, std::string> mui_dialogs;  // (dialogo, controle)
+    void load_mui_dialogs(const PeImage& pe);
+    std::string dialog_text(int dialog, std::uint32_t id, const char* english) const;
     bool opt_continue = false;          // sempre continuar jogos salvos
     bool opt_sound = true, opt_tips = true, opt_one_cake = false;
     int opt_difficulty = 0;             // valor em edicao no painel
