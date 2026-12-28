@@ -390,28 +390,40 @@ void App::draw_cake_result() {
     const int percent = cake_stats.played > 0 ? cake_stats.won * 100 / cake_stats.played : 0;
     float y = 120.0f;
     if (won) {
-        // Criterio proprio (o original nao esta nos arquivos): pelo bonus de eficiencia.
-        const auto& bands = cakes_model.vars(cakes_difficulty).moves_percent;
+        // Tabelas do PurblePlace.exe (dialogo de fim do Comfy Cakes, 0x100065B42): o nivel e o
+        // ultimo cuja pontuacao minima a pontuacao final alcanca.
+        static const int table[3][5] = {{0, 130, 400, 1250, 1600},
+                                        {0, 150, 500, 1500, 2000},
+                                        {0, 200, 400, 2000, 3000}};
+        const int* minimum = table[std::clamp(cakes_difficulty, 0, 2)];
         int rank = 1;
-        if (cakes_bonus >= bands[0]) rank = 5;
-        else if (cakes_bonus >= bands[1]) rank = 4;
-        else if (cakes_bonus >= bands[2]) rank = 3;
-        else if (cakes_bonus >= bands[4]) rank = 2;
+        while (rank < 5 && cakes_final >= minimum[rank]) ++rank;
         static const int ids[] = {170, 187, 188, 189, 190};
         static const char* names[] = {"Rank: Kitchen Trainee", "Rank: Apprentice Baker", "Rank: Baker",
                                       "Rank: Baker Supreme", "Rank: Master Chef"};
         const std::string text = mui_text(ids[rank - 1]);
-        centre(text.empty() ? names[rank - 1] : text, 96.0f, 13.0f);
+        centre(text.empty() ? names[rank - 1] : text, 150.0f, 13.0f);
+        // As "estrelas" do ranking: a imagem do chef do proprio executavel, uma por nivel.
+        if (SDL_Texture* chef = load_exe_png("#227")) {  // 109x155, o dobro do tamanho na tela
+            const float w = 55.0f, first = 400.0f - (rank * w + (rank - 1) * 6.0f) * 0.5f;
+            for (int i = 0; i < rank; ++i) {
+                DrawItem d;
+                d.texture = chef;
+                d.src = SDL_FRect{0.0f, 0.0f, 109.0f, 155.0f};
+                d.dst = SDL_FRect{first + i * (w + 6.0f), 72.0f, w, 78.0f};
+                result_draws.push_back(d);
+            }
+        }
         const auto& vars = cakes_model.vars(cakes_difficulty);
-        append_panel(result_draws, 216.0f, 134.0f, 368.0f, 160.0f);
-        put(dialog_text(115, 1055, "Game Score"), 232.0f, 142.0f, 10.0f, true);
-        row(1093, "Correct Cakes Made:", cakes_correct, 164.0f);
-        row(1094, "Correct Cakes Score:", cakes_correct * vars.right_cake_points, 182.0f);
-        row(1095, "Incorrect Cakes Made:", cakes_missed, 200.0f);
-        row(1096, "Incorrect Cakes Penalty:", cakes_missed * vars.wrong_cake_points, 218.0f);
-        row(1083, "Efficiency Bonus:", cakes_bonus, 236.0f);
-        put(label(1098, "Final Score:") + " " + std::to_string(cakes_final), 232.0f, 262.0f, 13.0f, true);
-        y = 308.0f;
+        append_panel(result_draws, 216.0f, 170.0f, 368.0f, 160.0f);
+        put(dialog_text(115, 1055, "Game Score"), 232.0f, 178.0f, 10.0f, true);
+        row(1093, "Correct Cakes Made:", cakes_correct, 200.0f);
+        row(1094, "Correct Cakes Score:", cakes_correct * vars.right_cake_points, 218.0f);
+        row(1095, "Incorrect Cakes Made:", cakes_missed, 236.0f);
+        row(1096, "Incorrect Cakes Penalty:", cakes_missed * vars.wrong_cake_points, 254.0f);
+        row(1083, "Efficiency Bonus:", cakes_bonus, 272.0f);
+        put(label(1098, "Final Score:") + " " + std::to_string(cakes_final), 232.0f, 298.0f, 13.0f, true);
+        y = 342.0f;
     }
     const std::string high = std::to_string(cake_stats.high);
     put(label(won ? 1089 : 1082, "High Score:") + " " + high, 224.0f, y, 10.0f, false);
@@ -426,4 +438,25 @@ void App::draw_cake_result() {
         y + 40.0f, 10.0f, false);
     for (const UiButton& button : result_buttons) append_button(result_draws, button, 11.0f);
     rebuild_overlay();
+}
+
+// Um PNG dos recursos do PurblePlace.exe (--exe), guardado junto das outras texturas.
+SDL_Texture* App::load_exe_png(const char* name) {
+    const std::string key = std::string("exe:") + name;
+    if (const auto it = sheet_cache.find(key); it != sheet_cache.end()) return it->second;
+    if (exe_path.empty()) return nullptr;
+    std::string error;
+    const auto pe = PeImage::load(exe_path, error);
+    if (!pe) return nullptr;
+    for (const auto& entry : pe->resources()) {
+        if (entry.type != "PNG" || entry.name != name) continue;
+        const auto bytes = pe->read(entry);
+        SDL_Surface* image = IMG_Load_IO(SDL_IOFromConstMem(bytes.data(), bytes.size()), true);
+        if (image == nullptr) return nullptr;
+        SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, image);
+        SDL_DestroySurface(image);
+        if (texture != nullptr) sheet_cache[key] = texture;
+        return texture;
+    }
+    return nullptr;
 }
