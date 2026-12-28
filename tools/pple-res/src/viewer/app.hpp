@@ -215,7 +215,7 @@ private:
     CakeClock cakes_clock;
     bool cakes_automatic_slide = false;
     // RoundData+16 "one cake at a time": Beginner is always on; Intermediate/Advanced
-    // use cakes_one_cake_at_a_time (scaffolded for a future options screen).
+    // follow opt_one_cake from the Options screen (options.inc).
     // cakes_single_cake is also forced true by the --cakes-solve hook.
     bool cakes_single_cake = false;
     bool cakes_one_cake_at_a_time = false;
@@ -612,6 +612,12 @@ private:
     // Tip family First* vs Next* from COMFYCAKESTIPS.XML (session lifetime).
     bool cakes_ever_started = false;
     bool cakes_ever_won = false;
+    // COMFYCAKESTIPS GamePlay* coaching (CCTipManager-style, session/round flags).
+    float cakes_idle_time = 0.0f;
+    bool cakes_idle_start_tip_shown = false;
+    bool cakes_pan_idle_tip_shown = false;
+    bool cakes_first_filling_tip_shown = false;
+    bool cakes_bad_part_tip_shown = false;
     // The Purble Chef: 0 hidden, 1 idle, 2 entering, 3 leaving, 4 talking, 5 win, 6 lose.
     int cakes_chef_state = 0;
     int cakes_chef_pending = -1;
