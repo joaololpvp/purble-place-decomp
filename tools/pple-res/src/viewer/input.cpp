@@ -62,6 +62,12 @@ void App::update_hover(float sx, float sy) {
 // window should close.
 bool App::click_scene(float sx, float sy, bool motion_only) {
     if (options_click(sx, sy, motion_only)) return true;
+    // Comfy Cakes: balao <NoTimeout> (o "How To Play") fecha com um toque em qualquer lugar.
+    // Esse toque so fecha o balao, como no original (<CaptureGlobalClick>).
+    if (screen == Screen::ComfyCakes && !motion_only && tip.visible && tip.captures) {
+        hide_tip();
+        return true;
+    }
     // The difficulty chooser: three shipped buttons, hover art on motion, the choice starts the
     // game with the Professor's entrance and his "How To Play" bubbles.
     if (screen == Screen::Difficulty) {
