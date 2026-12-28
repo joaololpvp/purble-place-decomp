@@ -326,6 +326,34 @@ bool App::frame_step() {
                     tip_moved = true;
                 }
             }
+            // COMFYCAKESTIPS GamePlayIdle*: coach after ~8s without interaction (CCTipManager).
+            if (!options_open && !cakes_over && cakes_ready && !tip.visible) {
+                cakes_idle_time += dt;
+                if (cakes_idle_time >= 8.0f) {
+                    // Empty line / no pan yet -> Start Here.
+                    bool any_pan = false;
+                    bool top_is_pan = false;
+                    for (std::size_t i = 0; i < cakes_belt.size() && i < cakes_belt_present.size(); ++i) {
+                        if (!cakes_belt_present[i]) continue;
+                        for (const auto& layer : cakes_belt[i].layers)
+                            if (layer.station == 1) any_pan = true;
+                        if (!cakes_belt[i].layers.empty() &&
+                            cakes_belt[i].layers.back().station == 1)
+                            top_is_pan = true;
+                    }
+                    if (!any_pan && !cakes_idle_start_tip_shown) {
+                        cakes_idle_start_tip_shown = true;
+                        show_tip("GamePlayIdleStart", 400.0f, 120.0f);
+                        cakes_idle_time = 0.0f;
+                        tip_moved = true;
+                    } else if (top_is_pan && !cakes_pan_idle_tip_shown) {
+                        cakes_pan_idle_tip_shown = true;
+                        show_tip("GamePlayCakePanIdle", 400.0f, 120.0f);
+                        cakes_idle_time = 0.0f;
+                        tip_moved = true;
+                    }
+                }
+            }
             cakes_tick = 0.0f;
             cakes_autosave();
             // Belt-arrow press art expires: rebuild so the button returns to hover/idle.
