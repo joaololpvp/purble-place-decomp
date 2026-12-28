@@ -602,7 +602,7 @@ void App::cakes_judge() {
             win_tip = kWinB[static_cast<unsigned>(std::rand()) % 3u];
         }
         cakes_ever_won = true;
-        cakes_chef_show(5, win_tip);
+        cakes_chef_show(4, win_tip);
         std::printf("cakes: WON after %d cake(s), final score %d\n", cakes_correct, cakes_final);
     } else if (cakes_difficulty != 0 && cakes_missed >= v.missed_cakes_allowed) {
         cakes_over = true;
