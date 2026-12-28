@@ -403,14 +403,17 @@ void App::draw_cake_result() {
                                       "Rank: Baker Supreme", "Rank: Master Chef"};
         const std::string text = mui_text(ids[rank - 1]);
         centre(text.empty() ? names[rank - 1] : text, 150.0f, 13.0f);
-        // As "estrelas" do ranking: a imagem do chef do proprio executavel, uma por nivel.
-        if (SDL_Texture* chef = load_exe_png("#227")) {  // 109x155, o dobro do tamanho na tela
-            const float w = 55.0f, first = 400.0f - (rank * w + (rank - 1) * 6.0f) * 0.5f;
+        // Ranking stars: Comfy Cakes chef from the EXE PNG resources.
+        // #181 = Chef (blue, hat); #227 = Professor from Purble Pairs (wrong character).
+        if (SDL_Texture* chef = load_exe_png("#181")) {  // 109x178 chef; half-size stars
+            const float w = 55.0f, h = 90.0f;
+            const float first = 400.0f - (rank * w + (rank - 1) * 6.0f) * 0.5f;
             for (int i = 0; i < rank; ++i) {
                 DrawItem d;
                 d.texture = chef;
-                d.src = SDL_FRect{0.0f, 0.0f, 109.0f, 155.0f};
-                d.dst = SDL_FRect{first + i * (w + 6.0f), 72.0f, w, 78.0f};
+                d.src = SDL_FRect{0.0f, 0.0f, 109.0f, 178.0f};
+                d.dst = SDL_FRect{first + i * (w + 6.0f), 66.0f, w, h};
+                d.alpha = 255;
                 result_draws.push_back(d);
             }
         }
