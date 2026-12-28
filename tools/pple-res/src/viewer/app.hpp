@@ -622,6 +622,8 @@ private:
     CakeStats cake_stats;               // da dificuldade que acabou de ser jogada
     void cake_record(bool won, int score);
     void draw_cake_result();
+    std::string exe_path;               // PurblePlace.exe, para as imagens que so ele tem
+    SDL_Texture* load_exe_png(const char* name);
     bool options_open = false;
     bool options_confirm = false;       // dialogo 239: partida em andamento
     int next_difficulty = -1;           // vale na proxima partida ("Finish the Game")
