@@ -1,5 +1,6 @@
 #include "app.hpp"
 #include "audio.hpp"
+#include <SDL3_image/SDL_image.h>
 #include <algorithm>
 #include <sstream>
 #include <cctype>
