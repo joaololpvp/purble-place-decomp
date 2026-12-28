@@ -102,6 +102,7 @@ int App::run(int argc, char** argv) {
         else if (a == "--bench-build" && i + 1 < args.size()) bench_build = std::atoi(args[++i].c_str());
         else if (a == "--pairs-ticks" && i + 1 < args.size()) pairs_ticks = std::atoi(args[++i].c_str());
         else if (a == "--pairs-solve") pairs_solve = true;
+        else if (a == "--exe" && i + 1 < args.size()) exe_path = args[++i];
         else if (a == "--mui" && i + 1 < args.size()) mui_path = args[++i];
         else if (a == "--play" && i + 1 < args.size()) play_name = args[++i];
         else if (a == "--volume" && i + 1 < args.size()) play_volume = static_cast<float>(std::atof(args[++i].c_str())) / 100.0f;
