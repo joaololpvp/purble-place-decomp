@@ -1,6 +1,9 @@
 
 package com.purbleplace.game;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import android.content.res.AssetManager;
 import org.libsdl.app.SDLActivity;
 
@@ -89,7 +92,28 @@ public class PurblePlaceActivity extends SDLActivity {
 
             copyAudioAssets(assets, audioDir);
 
-            return new String[] {
+            // Traducao opcional: assets/game/PurblePlace.exe.mui (o binario, nao o .txt).
+            List<String> extra = new ArrayList<>();
+            File mui = new File(gameDir, "PurblePlace.exe.mui");
+            try {
+                copyAsset(assets, "game/PurblePlace.exe.mui", mui);
+                extra.add("--mui");
+                extra.add(mui.getAbsolutePath());
+            } catch (IOException missing) {
+                mui.delete();  // sem traducao: textos em ingles
+            }
+
+            // Opcional: o executavel original, de onde vem o chef do ranking.
+            File exe = new File(gameDir, "PurblePlace.exe");
+            try {
+                copyAsset(assets, "game/PurblePlace.exe", exe);
+                extra.add("--exe");
+                extra.add(exe.getAbsolutePath());
+            } catch (IOException missing) {
+                exe.delete();
+            }
+
+            String[] base = new String[] {
                 new File(gameDir, files[0]).getAbsolutePath(),
                 new File(gameDir, files[1]).getAbsolutePath(),
                 new File(gameDir, files[2]).getAbsolutePath(),
@@ -99,6 +123,9 @@ public class PurblePlaceActivity extends SDLActivity {
                 "--audio-dir",
                 audioDir.getAbsolutePath()
             };
+            List<String> all = new ArrayList<>(Arrays.asList(base));
+            all.addAll(extra);
+            return all.toArray(new String[0]);
 
         } catch (IOException e) {
             throw new RuntimeException("Could not extract game resources", e);
