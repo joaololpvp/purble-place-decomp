@@ -168,6 +168,11 @@ void App::cakes_new_game(int difficulty) {
     cakes_over = false;
     cakes_won = false;
     cakes_matched_seen = false;
+    cakes_idle_time = 0.0f;
+    cakes_idle_start_tip_shown = false;
+    cakes_pan_idle_tip_shown = false;
+    cakes_first_filling_tip_shown = false;
+    cakes_bad_part_tip_shown = false;
     // NewGame (0x10005B564) arms a one-second timer and CCTipManager::ChooseStartGameTip picks
     // the opening bubble; the Chef himself walks in with it.
     cakes_load_chef();
@@ -238,6 +243,7 @@ void App::cakes_use_tool(int station, int index) {
                 play_cake_sfx("CC_TOOLBUTTONS");
                 play_cake_sfx("BAD_MOVE");
                 cakes_tools_shake(station);
+                show_tip("GamePlayDoubleCakePan", 400.0f, 120.0f);
                 std::printf(
                     "cakes: station %d (pan), LAYERS %d -> refused, already %d pan(s), %d move(s)\n",
                     station, index, pans, cakes_moves);
@@ -301,7 +307,11 @@ void App::cakes_use_tool(int station, int index) {
                 else if (station == 4) err = (index == 13) ? "IllegalMoveGlazeOnPanOrEmpty"
                                                           : "IllegalMoveSugarOnPanOrEmpty";
             } else if (station == 0 && top == 0) {
-                err = "IllegalMoveBatterOnBatter";
+                // COMFYCAKESTIPS: instructional double-batter (arrow tip) rather than the
+                // harder IllegalMoveBatterOnBatter wording when batter is already on top.
+                err = "GamePlayDoubleBatter";
+            } else if (station == 1 && top == 1) {
+                err = "GamePlayDoubleCakePan";
             } else if (station == 3 && top == 1) {
                 err = "IllegalMoveFillingOnPanOrEmpty";
             } else if (station == 5 && top == 1) {
@@ -353,6 +363,22 @@ void App::cakes_use_tool(int station, int index) {
     // Tool::UseTool (0x100075385) releases the initial-cake timer lock only
     // after an accepted tool action. An idle new round remains safe to inspect.
     cakes_clock.started = true;
+    cakes_idle_time = 0.0f;
+    // COMFYCAKESTIPS GamePlayFirstFilling: first time filling is placed, coach the player
+    // to back up to station 1 for the next layer (Intermediate/Advanced only).
+    if (station == 3 && !cakes_first_filling_tip_shown && cakes_difficulty != 0) {
+        cakes_first_filling_tip_shown = true;
+        show_tip("GamePlayFirstFilling", 400.0f, 120.0f);
+    }
+    // GamePlayBadCakePart: cake already diverged from the TV order after this placement.
+    if (!cakes_bad_part_tip_shown && answer != nullptr) {
+        const pple::CakeCompare pre = cakes_model.compare(
+            cakes_belt[static_cast<std::size_t>(slot)], cakes_target);
+        if (pre != pple::CakeCompare::Exact && pre != pple::CakeCompare::TargetLonger) {
+            cakes_bad_part_tip_shown = true;
+            show_tip("GamePlayBadCakePart", 400.0f, 120.0f);
+        }
+    }
     // The machine plays its own animation and the layer is shown again when it ends: the engine
     // hides the cake's top layer while the machine's fill sprite grows the ingredient in
     // (PlayAddToolAnimation 0x100075F46) and FinishAddTool (0x10007548A) applies the layer.
@@ -391,6 +417,8 @@ void App::cakes_tool_complete() {
 // round's slide counter and timer are cleared.  It first calls Tool::CompleteTool on every
 // machine, so a click on an arrow lands whatever layer a machine was still carrying.
 void App::cakes_slide_left() {
+    cakes_idle_time = 0.0f;
+
     cakes_transport_finish_slide();
     if (cakes_over) return;
     cakes_tool_complete();
@@ -425,6 +453,8 @@ void App::cakes_slide_left() {
 // that reaches the last slot is judged: ConveyorBelt::SlideRight harvests it (0x100062D64) and
 // OnCakeDone compares it against the TV's order.
 void App::cakes_slide_right() {
+    cakes_idle_time = 0.0f;
+
     cakes_transport_finish_slide();
     if (cakes_over) return;
     cakes_tool_complete();
