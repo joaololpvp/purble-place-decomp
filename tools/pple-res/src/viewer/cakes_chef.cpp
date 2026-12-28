@@ -172,6 +172,14 @@ bool App::cakes_chef_advance() {
     const float fps = pple::movie_frame_rate(*movie, movie->parts.front());
     cakes_chef_frame += fps / 30.0f;
     // A fila tambem e lida com o Chef parado; vitoria e derrota nao esperam a fala acabar.
+    const bool no_bubble = !tip.visible || cakes_error_tip;
+    if (no_bubble && cakes_chef_pending <= 0 && cakes_chef_movie("Leave") != nullptr &&
+        (cakes_chef_state == 1 || cakes_chef_state == 4 || cakes_chef_state == 6)) {
+        cakes_chef_state = 3;
+        cakes_chef_frame = 0.0f;
+        play_cake_sfx("CC_CHEFEXIT");
+        return true;
+    }
     const bool pop_now = cakes_chef_pending > 0 && cakes_chef_state != 2 &&
                          cakes_chef_state != 3 &&
                          (cakes_chef_state == 1 || cakes_chef_pending >= 5);
@@ -208,20 +216,10 @@ bool App::cakes_chef_advance() {
         }
         return true;
     }
-    // Terminou de falar: vai embora.
-    if (cakes_chef_state == 4 && cakes_chef_movie("Leave") != nullptr) {
-        cakes_chef_state = 3;
-        cakes_chef_frame = 0.0f;
-        if (tip.visible && !cakes_error_tip) hide_tip();
-        play_cake_sfx("CC_CHEFEXIT");
-        return true;
-    }
     // Everything else falls back to the idle loop.
-    // O balao de vitoria/derrota continua na tela: a animacao dura poucos segundos.
-    const bool keep_tip = cakes_chef_state >= 5;
+    // O balao fica; o Chef espera parado ate ele fechar.
     cakes_chef_state = 1;
     cakes_chef_frame = 0.0f;
-    if (tip.visible && !keep_tip && !cakes_error_tip) hide_tip();
     return true;
 }
 
